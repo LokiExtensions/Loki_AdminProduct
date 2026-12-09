@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="loki_admin_components_grid"/>
+    <body>
+        <referenceContainer name="content">
+            <block name="loki_catalog_product.grid" template="Loki_AdminComponents::grid.phtml">
+                <arguments>
+                    <argument name="ui_component" xsi:type="string">product_listing</argument>
+                    <argument name="ui_component_route" xsi:type="string">catalog/product</argument>
+                    <argument name="acl_resource" xsi:type="string">Magento_Catalog::products</argument>
+                    <argument name="ui_buttons" xsi:type="array">
+                        <item name="add_product" xsi:type="array">
+                            <item name="label" xsi:type="string" translate="true">Add Product</item>
+                            <item name="url" xsi:type="string">loki_catalog_product/index/form</item>
+                            <item name="class" xsi:type="string">primary</item>
+                            <item name="params" xsi:type="array">
+                                <item name="type" xsi:type="string">simple</item>
+                            </item>
+                        </item>
+                    </argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,91 @@
+<?php declare(strict_types=1);
+
+namespace Loki\AdminProduct\Test\Integration\Controller\Adminhtml\Index;
+
+use Magento\Catalog\Test\Fixture\Product as ProductFixture;
+use Magento\Catalog\Test\Fixture\Virtual as VirtualProductFixture;
+use Magento\Catalog\Test\Fixture\Category as CategoryFixture;
+use Magento\Bundle\Test\Fixture\Product as BundleProductFixture;
+use Magento\TestFramework\Fixture\DataFixture;
+use Magento\TestFramework\Fixture\DataFixtureStorageManager;
+use Magento\TestFramework\Fixture\DbIsolation;
+use Magento\TestFramework\TestCase\AbstractBackendController;
+
+/**
+ * @magentoAppArea adminhtml
+ */
+class FormTest extends AbstractBackendController
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->resource = 'Magento_Catalog::products';
+        $this->uri = 'backend/loki_catalog_product/index/form';
+    }
+
+    #[DbIsolation(true)]
+    #[DataFixture(CategoryFixture::class, as: 'category')]
+    #[DataFixture(
+        ProductFixture::class,
+        ['name' => 'Loki Form Product', 'sku' => 'loki-form-product', 'category_ids' => ['$category.id$']],
+        'product'
+    )]
+    public function testFormRendersTheSupportedPartsOfTheProductForm(): void
+    {
+        $product = DataFixtureStorageManager::getStorage()->get('product');
+        $category = DataFixtureStorageManager::getStorage()->get('category');
+        $this->dispatch($this->uri.'/id/'.$product->getId());
+
+        $this->assertSame(200, $this->getResponse()->getHttpResponseCode());
+        $body = html_entity_decode((string)$this->getResponse()->getBody());
+        $this->assertStringContainsString('LokiAdminUiFormComponent', $body);
+        $this->assertStringContainsString('data-name="product__name"', $body);
+        $this->assertStringContainsString('Loki Form Product', $body);
+        $this->assertStringContainsString('Advanced Pricing', $body);
+        $this->assertStringContainsString('/catalog/product/save/id/'.$product->getId().'/type/simple/', str_replace('\\/', '/', $body));
+        $this->assertStringContainsString('"category_ids":["'.$category->getId().'"]', $body);
+        $this->assertStringContainsString('Open in Core Editor', $body);
+        $this->assertStringContainsString('Save &amp; Duplicate', htmlspecialchars($body));
+        $this->assertStringNotContainsString('data-name="product__category_ids"', $body);
+        $this->assertStringNotContainsString('Customizable Options', $body);
+        $this->assertStringNotContainsString('data-name="product__price_qty"', $body);
+    }
+
+    #[DbIsolation(true)]
+    #[DataFixture(VirtualProductFixture::class, ['sku' => 'loki-form-virtual'], 'product')]
+    public function testVirtualProductsAreSupported(): void
+    {
+        $product = DataFixtureStorageManager::getStorage()->get('product');
+        $this->dispatch($this->uri.'/id/'.$product->getId());
+
+        $this->assertSame(200, $this->getResponse()->getHttpResponseCode());
+        $this->assertStringContainsString('loki-form-virtual', (string)$this->getResponse()->getBody());
+    }
+
+    public function testNewProductFormUsesTheDefaultAttributeSet(): void
+    {
+        $this->dispatch($this->uri.'/type/simple');
+
+        $this->assertSame(200, $this->getResponse()->getHttpResponseCode());
+        $body = str_replace('\\/', '/', (string)$this->getResponse()->getBody());
+        $this->assertStringContainsString('data-name="product__sku"', $body);
+        $this->assertStringContainsString('/catalog/product/save/type/simple/store/0/set/4/', $body);
+    }
+
+    #[DbIsolation(true)]
+    #[DataFixture(BundleProductFixture::class, ['sku' => 'loki-form-bundle'], 'product')]
+    public function testUnsupportedProductTypesRedirectToTheCoreForm(): void
+    {
+        $product = DataFixtureStorageManager::getStorage()->get('product');
+        $this->dispatch($this->uri.'/id/'.$product->getId());
+
+        $this->assertRedirect($this->stringContains('catalog/product/edit/id/'.$product->getId().'/'));
+    }
+
+    public function testMissingProductRedirectsToTheGrid(): void
+    {
+        $this->dispatch($this->uri.'/id/999999');
+
+        $this->assertRedirect($this->stringContains('loki_catalog_product/index/index'));
+    }
+}

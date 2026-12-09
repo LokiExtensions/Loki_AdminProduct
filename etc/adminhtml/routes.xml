@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:App/etc/routes.xsd">
+    <router id="admin">
+        <route id="loki_catalog_product" frontName="loki_catalog_product">
+            <module name="Loki_AdminProduct"/>
+        </route>
+    </router>
+</config>

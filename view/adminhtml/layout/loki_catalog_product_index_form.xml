@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="loki_admin_components_form"/>
+    <body>
+        <referenceContainer name="content">
+            <block name="loki_catalog_product.form" template="Loki_AdminComponents::form.phtml">
+                <arguments>
+                    <argument name="ui_component" xsi:type="string">product_form</argument>
+                    <argument name="ui_component_route" xsi:type="string">catalog/product</argument>
+                    <argument name="acl_resource" xsi:type="string">Magento_Catalog::products</argument>
+                    <argument name="index_url" xsi:type="string">loki_catalog_product/index/index</argument>
+                    <argument name="ui_excluded_fieldsets" xsi:type="array">
+                        <item name="salable_quantity" xsi:type="string">salable_quantity</item>
+                        <item name="downloadable" xsi:type="string">downloadable</item>
+                        <item name="review" xsi:type="string">review</item>
+                        <item name="custom_options" xsi:type="string">custom_options</item>
+                        <item name="related" xsi:type="string">related</item>
+                        <item name="configurable" xsi:type="string">configurable</item>
+                    </argument>
+                    <argument name="ui_excluded_fields" xsi:type="array">
+                        <item name="category_ids" xsi:type="string">product__category_ids</item>
+                        <item name="affected_attribute_set" xsi:type="string">configurableAffectedAttributeSet</item>
+                        <item name="new_attribute_set_name" xsi:type="string">configurableNewAttributeSetName</item>
+                        <item name="existing_attribute_set_id" xsi:type="string">configurableExistingAttributeSetId</item>
+                    </argument>
+                    <argument name="ui_buttons" xsi:type="array">
+                        <item name="core_editor" xsi:type="array">
+                            <item name="label" xsi:type="string" translate="true">Open in Core Editor</item>
+                            <item name="url" xsi:type="string">catalog/product/edit</item>
+                            <item name="params" xsi:type="array">
+                                <item name="id" xsi:type="string">request:id</item>
+                            </item>
+                        </item>
+                    </argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

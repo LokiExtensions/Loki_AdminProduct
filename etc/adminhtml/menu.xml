@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="Loki_AdminProduct::products"
+             title="Products (Loki)"
+             translate="title"
+             module="Loki_AdminProduct"
+             sortOrder="11"
+             parent="Magento_Catalog::inventory"
+             action="loki_catalog_product/index/index"
+             resource="Magento_Catalog::products"/>
+    </menu>
+</config>
