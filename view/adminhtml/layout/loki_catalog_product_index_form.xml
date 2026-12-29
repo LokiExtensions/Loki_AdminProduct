@@ -8,6 +8,8 @@
                     <argument name="ui_component" xsi:type="string">product_form</argument>
                     <argument name="ui_component_route" xsi:type="string">catalog/product</argument>
                     <argument name="acl_resource" xsi:type="string">Magento_Catalog::products</argument>
+                    <argument name="save_acl_resource" xsi:type="string">Magento_Catalog::products</argument>
+                    <argument name="delete_acl_resource" xsi:type="string">Magento_Catalog::products</argument>
                     <argument name="index_url" xsi:type="string">loki_catalog_product/index/index</argument>
                     <argument name="ui_excluded_fieldsets" xsi:type="array">
                         <item name="salable_quantity" xsi:type="string">salable_quantity</item>
