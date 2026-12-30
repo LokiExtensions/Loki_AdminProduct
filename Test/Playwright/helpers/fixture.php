@@ -291,6 +291,33 @@ switch ($input['action']) {
         ];
         break;
 
+    case 'details':
+        $product = $ownedProduct((int)$input['id']);
+        $stock = $om->get(\Magento\CatalogInventory\Api\StockRegistryInterface::class)
+            ->getStockItem((int)$product->getId());
+        $set = $om->create(Set::class)->load($product->getAttributeSetId());
+        $result = [
+            'urlKey' => (string)$product->getUrlKey(),
+            'metaTitle' => (string)$product->getMetaTitle(),
+            'specialPrice' => $product->getSpecialPrice() === null ? null : (float)$product->getSpecialPrice(),
+            'qty' => (float)$stock->getQty(),
+            'inStock' => (bool)$stock->getIsInStock(),
+            'backorders' => (int)$stock->getBackorders(),
+            'websites' => count($product->getWebsiteIds()),
+            'attributeSet' => (string)$set->getAttributeSetName(),
+        ];
+        break;
+
+    case 'attributeset':
+        $setId = $findSet();
+        $second = $om->create(Set::class);
+        $second->setEntityTypeId($entityType->getId())->setAttributeSetName($marker . '-second');
+        $second->validate();
+        $second->save();
+        $second->initFromSkeleton($entityType->getDefaultAttributeSetId())->save();
+        $result = ['id' => (string)$second->getId(), 'name' => $marker . '-second'];
+        break;
+
     case 'attribute':
         $code = $marker . '_' . preg_replace('/[^a-z0-9]/', '', strtolower((string)$input['name']));
         $attribute = $om->create(\Magento\Catalog\Model\ResourceModel\Eav\Attribute::class);
@@ -547,6 +574,24 @@ switch ($input['action']) {
             foreach ($codes as $id) {
                 $om->create(\Magento\Catalog\Model\ResourceModel\Eav\Attribute::class)->load($id)->delete();
             }
+        });
+        $attempt('Delete second attribute set', function () use ($db, $table, $om, $marker, $entityType): void {
+            $setId = $db->fetchOne(
+                $db->select()->from($table('eav_attribute_set'), 'attribute_set_id')
+                    ->where('entity_type_id = ?', $entityType->getId())
+                    ->where('attribute_set_name = ?', $marker . '-second')
+            );
+            if (!$setId) {
+                return;
+            }
+            $assigned = $db->fetchOne(
+                $db->select()->from($table('catalog_product_entity'), 'entity_id')
+                    ->where('attribute_set_id = ?', $setId)->limit(1)
+            );
+            if ($assigned) {
+                throw new RuntimeException('Fixture attribute set still has products; refusing deletion.');
+            }
+            $om->create(Set::class)->load($setId)->delete();
         });
         $attempt('Delete attribute set', function () use ($findSet, $db, $table, $om): void {
             $setId = $findSet();

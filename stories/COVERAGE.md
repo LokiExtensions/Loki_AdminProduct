@@ -33,12 +33,12 @@ Security/payload follow-up gates: stale or malicious hidden association values m
 | Save actions | same: selecting-a-save-action, cancelling-or-deleting | Each native action, redirects, duplication identity and source preservation |
 | Categories | `product-catalog-fields`: managing-categories | Assign, unassign and show-as-selected verified in `product-categories.spec.ts` (3 passed). Still open: create a category from the form, search in the tree, category ACL |
 | Media | same: managing-media | Upload, alt text, roles, reorder, hide, delete and rejected upload verified in `product-media.spec.ts` (4 passed). Still open: native video, use-default for roles per store view |
-| Type/attribute set | same: creating-a-product, changing-an-attribute-set-or-product-type | Every allowed native transition and negative cases, custom/required attributes |
-| Prices | same: managing-prices | Price/cost/tax/special dates across configured price scope |
+| Type/attribute set | same: creating-a-product, changing-an-attribute-set-or-product-type | Type choice at creation (menu) and changing the attribute set of a saved product verified in `product-general-fields.spec.ts`. Still open: choosing the set when creating, required attributes of the new set |
+| Prices | same: managing-prices | Special price saved and shown again (`product-general-fields.spec.ts`). Still open: cost, tax, special dates across the configured price scope |
 | Tier prices | same: managing-tier-prices | Add, edit, delete, fixed and percentage verified in `product-tier-prices.spec.ts` (3 passed). Still open: invalid and duplicate rows, multiple websites and groups |
-| MSI/inventory | same: managing-inventory | Multiple source items, assignments, quantities/status, advanced inventory and resulting salability |
-| Websites | same: changing-website-assignments | Multiple websites, assignment removal and website-scoped preservation |
-| Content/SEO | same: editing-content-and-seo | Editor round-trip, scope, URL key conflicts/redirects and safe output |
+| MSI/inventory | same: managing-inventory | Quantity and stock status saved through the generic fields (`product-general-fields.spec.ts`). Still open: multiple source items, advanced inventory and resulting salability |
+| Websites | same: changing-website-assignments | Removing and adding the assignment verified in `product-general-fields.spec.ts` (single website). Still open: multiple websites and website-scoped preservation |
+| Content/SEO | same: editing-content-and-seo | URL key and meta title round trip verified in `product-general-fields.spec.ts`. Still open: editor round-trip in the browser, URL key conflicts/redirects |
 | Design | same: editing-design-and-scheduling | Native OSS layout/design/date settings and validation; no Commerce staging |
 | Options | same: managing-customizable-options | Text, drop-down values, required flag, price, ordering and deletion verified in `product-custom-options.spec.ts` (3 passed). Still open: file, date and time options in the browser, per-store titles, validation of invalid input |
 | Links | same: managing-product-links | Search, add, order and removal of related, up-sell and cross-sell verified in `SearchTest` and `product-links.spec.ts` (3 passed). Still open: stale product handling, linked-product filters |
