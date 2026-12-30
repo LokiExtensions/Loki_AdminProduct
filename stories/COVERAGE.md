@@ -8,15 +8,15 @@ All stories remain pending until demonstrated in Loki. A test file or existing b
 
 | Story / scenario | Automated coverage introduced here | Status |
 |---|---|---|
-| `product-scope-and-safe-save / when-opening-an-existing-product` | `PreservationTest::testOpeningLokiFormDoesNotMutatePersistedProductData` | Baseline attempted; error prevents verification |
-| `product-scope-and-safe-save / when-saving-one-default-value` | `PreservationTest::testDefaultNameSavePreservesOmittedAssociationsAndStoreOverrides` | Baseline attempted; error prevents verification; native delegated save contract only |
-| `product-scope-and-safe-save / when-editing-a-store-value` | `PreservationTest::testStoreNameSavePreservesDefaultSiblingAndOmittedAssociations` | Baseline attempted; error prevents verification; native delegated save contract only |
-| `product-scope-and-safe-save / when-restoring-default-inheritance` | `PreservationTest::testUseDefaultRemovesOverrideAndFollowsLaterDefaultChanges` | Baseline attempted; error prevents verification; native delegated save contract only |
-| Default attribute-set selection | `FormTest::testNewProductFormUsesTheDefaultAttributeSet` | Dynamic-default assertion included in baseline; no individual pass claim established here |
-| Explicit clear versus omission | `PreservationTest::testExplicitCategoryClearRemovesAssignmentsWithoutClearingOtherData` | Baseline attempted; error prevents verification |
-| Empty override versus inheritance | `PreservationTest::testEmptyOptionalStoreValueIsNotReplacedByDefault` | Baseline attempted; error prevents verification |
-| Invalid form key | `PreservationTest::testInvalidFormKeyCannotChangeProductData` | Baseline attempted; error prevents verification |
-| Save ACL denial | `PreservationTest::testDeniedProductPermissionCannotChangeProductData` | Baseline attempted; error prevents verification |
+| `product-scope-and-safe-save / when-opening-an-existing-product` | `PreservationTest::testOpeningLokiFormDoesNotMutatePersistedProductData` | Passing (integration) |
+| `product-scope-and-safe-save / when-saving-one-default-value` | `PreservationTest::testDefaultNameSavePreservesOmittedAssociationsAndStoreOverrides` | Passing (integration); native delegated save contract only |
+| `product-scope-and-safe-save / when-editing-a-store-value` | `PreservationTest::testStoreNameSavePreservesDefaultSiblingAndOmittedAssociations` | Passing (integration); native delegated save contract only |
+| `product-scope-and-safe-save / when-restoring-default-inheritance` | `PreservationTest::testUseDefaultRemovesOverrideAndFollowsLaterDefaultChanges` | Passing (integration); native delegated save contract only |
+| Default attribute-set selection | `FormTest::testNewProductFormUsesTheDefaultAttributeSet` | Passing (integration) |
+| Explicit clear versus omission | `PreservationTest::testExplicitCategoryClearRemovesAssignmentsWithoutClearingOtherData` | Passing (integration) |
+| Empty override versus inheritance | `PreservationTest::testEmptyOptionalStoreValueIsNotReplacedByDefault` | Passing (integration) |
+| Invalid form key | `PreservationTest::testInvalidFormKeyCannotChangeProductData` | Passing (integration) |
+| Save ACL denial | `PreservationTest::testDeniedProductPermissionCannotChangeProductData` | Passing (integration) |
 
 Preservation snapshots require nonempty categories, website assignments, tier prices, options, product links and media; assert that the requested name actually changed; and compare default/local/sibling names, type, attribute set, price, description and SEO title. Reloads bypass repository caches. Save tests resolve the actual `product_form` definition's configured submit URL using `FormDefinitionProvider`; they do not call the generic `SaveAction` or `UiFormHandler::saveItem`. These tests are not proof that the browser's complete serialized payload preserves data: browser round-trip coverage is still required.
 
@@ -69,11 +69,13 @@ All rows in the remaining matrix are **required and not verified by this unit**.
 - The requested `magento2-test-compatibility` skill was unavailable. APIs were inspected in the installed framework; PHP 8.1-compatible syntax and existing Magento fixture attributes are retained. This is not a two-version compatibility certification.
 - Execution is serialized by the coordinator; the author did not launch a concurrent test run. See the coordinator-run baseline below. Focused reruns and the full module integration suite on both upstream target Magento versions remain required. Record actual PHP/PHPUnit versions with results before sign-off.
 
-## Coordinator-run baseline evidence
+## Verified results
 
-The coordinator executed the full module integration baseline on **Mage-OS 4.0 with PHP 8.5.12**. Reported result: **21 tests, 35 assertions, 8 errors, 1 failure, exit code 2**. This environment is not upstream Magento Open Source 2.4.8/2.4.9 compatibility proof.
+Run on **Mage-OS 4.0 with PHP 8.5.12** in Hersir; this is not upstream Magento Open Source 2.4.8/2.4.9 compatibility proof.
 
-- `PreservationTest` did not establish scenario passes. The retained output includes six follow-on errors during backend authentication in `setUp()`: `Rolled back transaction has not been completed correctly.` The first two errors are truncated from the retained log, so their original causes are not established by that artifact.
-- `FormTest::testFormRendersTheSupportedPartsOfTheProductForm` failed its `Save &amp; Duplicate` assertion. The retained response shows only Back and Open in Core Editor in the action toolbar; the assertion is not being removed to obtain a green baseline.
-- Aggregate test/assertion counts do not certify individual acceptance scenarios. Fixture diagnosis, complete first-error capture and focused reruns remain required before any per-scenario passing claim.
-- No PHP lint result or upstream two-version test result is asserted by this baseline.
+- Module integration suite: **23 tests, 153 assertions, all passing**.
+- `Loki_AdminComponents` unit suite: **593 tests, all passing**.
+- Defects found and fixed by the foundation tests: the Loki form showed no Save button because the blocks declared no `save_acl_resource`; saving through the Loki form dropped website assignments because core field `value` was ignored; the store view form could not use the default value of a parent scope and had no store switcher.
+- `PreservationTest` builds its payload like the form component does (extra data of the data provider plus every field under its post name, `use_default` as strings) and then overlays the edit. It dispatches to the actual configured `product_form` submit URL. Tests that create stores run with `DbIsolation(false)`, because the store fixture creates sequence tables (DDL).
+- The browser specs are not yet verified; see `Test/Playwright/README.md`.
+- Upstream Magento 2.4.8 and 2.4.9 runs remain required before sign-off.

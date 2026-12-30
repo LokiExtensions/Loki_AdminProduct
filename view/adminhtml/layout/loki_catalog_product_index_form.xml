@@ -11,6 +11,7 @@
                     <argument name="save_acl_resource" xsi:type="string">Magento_Catalog::products</argument>
                     <argument name="delete_acl_resource" xsi:type="string">Magento_Catalog::products</argument>
                     <argument name="index_url" xsi:type="string">loki_catalog_product/index/index</argument>
+                    <argument name="store_switcher" xsi:type="boolean">true</argument>
                     <argument name="ui_excluded_fieldsets" xsi:type="array">
                         <item name="salable_quantity" xsi:type="string">salable_quantity</item>
                         <item name="downloadable" xsi:type="string">downloadable</item>
@@ -31,6 +32,7 @@
                             <item name="url" xsi:type="string">catalog/product/edit</item>
                             <item name="params" xsi:type="array">
                                 <item name="id" xsi:type="string">request:id</item>
+                                <item name="store" xsi:type="string">request:store</item>
                             </item>
                         </item>
                     </argument>

@@ -2,10 +2,9 @@
 
 namespace Loki\AdminProduct\Test\Integration\Controller\Adminhtml\Index;
 
-use Magento\Catalog\Test\Fixture\Product as ProductFixture;
-use Magento\Catalog\Test\Fixture\Virtual as VirtualProductFixture;
-use Magento\Catalog\Test\Fixture\Category as CategoryFixture;
-use Magento\Bundle\Test\Fixture\Product as BundleProductFixture;
+use Loki\AdminProduct\Test\Fixture\CatalogProduct as ProductFixture;
+use Loki\AdminProduct\Test\Fixture\CatalogCategory as CategoryFixture;
+use Magento\Catalog\Model\ProductFactory;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
 use Magento\TestFramework\Fixture\DbIsolation;
@@ -52,7 +51,7 @@ class FormTest extends AbstractBackendController
     }
 
     #[DbIsolation(true)]
-    #[DataFixture(VirtualProductFixture::class, ['sku' => 'loki-form-virtual'], 'product')]
+    #[DataFixture(ProductFixture::class, ['sku' => 'loki-form-virtual', 'type_id' => 'virtual'], 'product')]
     public function testVirtualProductsAreSupported(): void
     {
         $product = DataFixtureStorageManager::getStorage()->get('product');
@@ -69,11 +68,22 @@ class FormTest extends AbstractBackendController
         $this->assertSame(200, $this->getResponse()->getHttpResponseCode());
         $body = str_replace('\\/', '/', (string)$this->getResponse()->getBody());
         $this->assertStringContainsString('data-name="product__sku"', $body);
-        $this->assertStringContainsString('/catalog/product/save/type/simple/store/0/set/4/', $body);
+        $setId = $this->_objectManager->get(ProductFactory::class)->create()->getDefaultAttributeSetId();
+        $this->assertStringContainsString('/catalog/product/save/type/simple/store/0/set/' . $setId . '/', $body);
     }
 
     #[DbIsolation(true)]
-    #[DataFixture(BundleProductFixture::class, ['sku' => 'loki-form-bundle'], 'product')]
+    #[DataFixture(ProductFixture::class, [
+        'sku' => 'loki-form-bundle',
+        'type_id' => 'bundle',
+        'custom_attributes' => [
+            'price_view' => '0',
+            'sku_type' => '0',
+            'price_type' => '0',
+            'weight_type' => '0',
+            'shipment_type' => '0',
+        ],
+    ], 'product')]
     public function testUnsupportedProductTypesRedirectToTheCoreForm(): void
     {
         $product = DataFixtureStorageManager::getStorage()->get('product');
