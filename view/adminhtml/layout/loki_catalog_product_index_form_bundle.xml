@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="loki_catalog_product.form">
+            <arguments>
+                <argument name="ui_excluded_fieldsets" xsi:type="array">
+                    <item name="bundle-items" xsi:type="string">bundle-items</item>
+                    <item name="product_bundle_container" xsi:type="string">product_bundle_container</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceBlock name="loki-admin.form.editors">
+            <block name="loki-admin.product.bundle" template="Loki_AdminProduct::form/bundle_options.phtml"/>
+        </referenceBlock>
+    </body>
+</page>

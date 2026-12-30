@@ -1,0 +1,319 @@
+<?php
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\Serialize\Serializer\Json;
+use Magento\Framework\View\Element\Template;
+
+/** @version 0.1.0 */
+/** @var Escaper $escaper */
+/** @var Template $block */
+$json = new Json();
+$types = [
+    'select' => (string)__('Drop-down'),
+    'radio' => (string)__('Radio Buttons'),
+    'checkbox' => (string)__('Checkbox'),
+    'multi' => (string)__('Multiple Select'),
+];
+?>
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('LokiProductBundle', () => ({
+            open: true,
+            types: {},
+            searchUrl: '',
+            searches: {},
+            init() {
+                this.types = JSON.parse(this.$el.dataset.types);
+                this.searchUrl = this.$el.dataset.searchUrl;
+                const bundle = this.uiExtraData.bundle_options;
+                if (!bundle || Array.isArray(bundle)) {
+                    this.uiExtraData.bundle_options = {bundle_options: []};
+                }
+                if (!Array.isArray(this.uiExtraData.bundle_options.bundle_options)) {
+                    this.uiExtraData.bundle_options.bundle_options = [];
+                }
+                this.uiExtraData.affect_bundle_product_selections = '1';
+            },
+            get options() {
+                return this.uiExtraData.bundle_options.bundle_options;
+            },
+            isDynamicPrice() {
+                const value = this.item.product__price_type;
+                return value === true || value === '1' || value === 1;
+            },
+            indexes() {
+                return this.options
+                    .map((option, index) => index)
+                    .filter(index => !this.options[index].delete)
+                    .sort((a, b) => Number(this.options[a].position) - Number(this.options[b].position));
+            },
+            selectionIndexes(index) {
+                const selections = this.options[index].bundle_selections;
+                return selections
+                    .map((selection, selectionIndex) => selectionIndex)
+                    .filter(selectionIndex => !selections[selectionIndex].delete)
+                    .sort((a, b) => Number(selections[a].position) - Number(selections[b].position));
+            },
+            nextPosition(items) {
+                return String(Math.max(0, ...items.map(item => Number(item.position) || 0)) + 1);
+            },
+            addOption() {
+                this.options.push({
+                    option_id: '',
+                    title: '',
+                    type: 'select',
+                    required: '1',
+                    position: this.nextPosition(this.options),
+                    delete: '',
+                    bundle_selections: [],
+                });
+                this.searches[this.options.length - 1] = {query: '', results: [], message: ''};
+            },
+            searchState(index) {
+                if (!this.searches[index]) {
+                    this.searches[index] = {query: '', results: [], message: ''};
+                }
+
+                return this.searches[index];
+            },
+            removeOption(index) {
+                if (this.options[index].option_id) {
+                    this.options[index].delete = '1';
+                    return;
+                }
+
+                this.options.splice(index, 1);
+            },
+            removeSelection(index, selectionIndex) {
+                const selections = this.options[index].bundle_selections;
+                if (selections[selectionIndex].selection_id) {
+                    selections[selectionIndex].delete = '1';
+                    return;
+                }
+
+                selections.splice(selectionIndex, 1);
+            },
+            isSelected(index, productId) {
+                return this.options[index].bundle_selections.some(
+                    selection => !selection.delete && String(selection.product_id) === String(productId)
+                );
+            },
+            async search(index) {
+                const search = this.searchState(index);
+                search.message = '';
+                if (search.query.trim().length < 2) {
+                    search.results = [];
+                    return;
+                }
+
+                const params = new URLSearchParams({
+                    q: search.query.trim(),
+                    exclude: this.uiExtraData.product?.current_product_id || '',
+                });
+                ['simple', 'virtual'].forEach(type => params.append('types[]', type));
+                try {
+                    const response = await fetch(this.searchUrl + '?' + params, {
+                        headers: {'X-Requested-With': 'XMLHttpRequest'},
+                    });
+                    search.results = await response.json();
+                    if (search.results.length === 0) {
+                        search.message = '<?= $escaper->escapeJs(__('No products found.')) ?>';
+                    }
+                } catch (error) {
+                    search.results = [];
+                    search.message = String(error);
+                }
+            },
+            addSelection(index, product) {
+                if (this.isSelected(index, product.id)) {
+                    return;
+                }
+
+                const selections = this.options[index].bundle_selections;
+                selections.push({
+                    selection_id: '',
+                    option_id: this.options[index].option_id,
+                    product_id: product.id,
+                    name: product.name,
+                    sku: product.sku,
+                    is_default: '0',
+                    selection_price_value: '0',
+                    selection_price_type: '0',
+                    selection_qty: '1',
+                    selection_can_change_qty: '0',
+                    position: this.nextPosition(selections),
+                    delete: '',
+                });
+            },
+            setDefault(index, selectionIndex, checked) {
+                const option = this.options[index];
+                const single = ['select', 'radio'].includes(option.type);
+                option.bundle_selections.forEach((selection, position) => {
+                    if (position === selectionIndex) {
+                        selection.is_default = checked ? '1' : '0';
+                    } else if (single && checked) {
+                        selection.is_default = '0';
+                    }
+                });
+            },
+            move(items, order, position, step) {
+                const target = position + step;
+                if (target < 0 || target >= order.length) {
+                    return;
+                }
+
+                const first = items[order[position]];
+                const second = items[order[target]];
+                [first.position, second.position] = [second.position, first.position];
+            },
+            moveOption(index, step) {
+                const order = this.indexes();
+                this.move(this.options, order, order.indexOf(index), step);
+            },
+            moveSelection(index, selectionIndex, step) {
+                const order = this.selectionIndexes(index);
+                this.move(this.options[index].bundle_selections, order, order.indexOf(selectionIndex), step);
+            },
+        }));
+    });
+</script>
+<div class="<?= $escaper->escapeHtml($css('admin__collapsible-block-wrapper', 'bundle-options')) ?>"
+     data-fieldset="product_bundle"
+     x-data="LokiProductBundle"
+     data-types="<?= $escaper->escapeHtmlAttr($json->serialize($types)) ?>"
+     data-search-url="<?= $escaper->escapeHtmlAttr($block->getUrl('loki_catalog_product/link/search')) ?>">
+    <div class="<?= $escaper->escapeHtml($css('fieldset-wrapper-title', 'bundle-options')) ?>"
+         tabindex="0" role="button" :aria-expanded="open"
+         @click="open = !open" @keydown.enter.prevent="open = !open">
+        <strong class="<?= $escaper->escapeHtml($css('admin__collapsible-title', 'bundle-options')) ?>">
+            <span><?= $escaper->escapeHtml(__('Bundle Items')) ?></span>
+        </strong>
+    </div>
+    <div class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', 'bundle-options')) ?>" x-show="open">
+        <fieldset class="<?= $escaper->escapeHtml($css('admin__fieldset', 'bundle-options')) ?>">
+            <template x-for="index in indexes()" :key="index">
+                <div data-role="bundle-option">
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Option Title')) ?></span>
+                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'bundle-options')) ?>"
+                               type="text" data-role="option-title" x-model="options[index].title">
+                    </label>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Input Type')) ?></span>
+                        <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'bundle-options')) ?>"
+                                data-role="option-type" x-model="options[index].type">
+                            <template x-for="(label, type) in types" :key="type">
+                                <option :value="type" x-text="label" :selected="options[index].type === type"></option>
+                            </template>
+                        </select>
+                    </label>
+                    <label>
+                        <input type="checkbox" data-role="option-required"
+                               :checked="String(options[index].required) === '1'"
+                               @change="options[index].required = $event.target.checked ? '1' : '0'">
+                        <span><?= $escaper->escapeHtml(__('Required')) ?></span>
+                    </label>
+                    <ul data-role="bundle-selections">
+                        <template x-for="selectionIndex in selectionIndexes(index)" :key="selectionIndex">
+                            <li data-role="bundle-selection" :data-sku="options[index].bundle_selections[selectionIndex].sku">
+                                <span x-text="options[index].bundle_selections[selectionIndex].name"></span>
+                                (<span x-text="options[index].bundle_selections[selectionIndex].sku"></span>)
+                                <label>
+                                    <span><?= $escaper->escapeHtml(__('Default Quantity')) ?></span>
+                                    <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'bundle-options')) ?>"
+                                           type="number" min="0" step="any" data-role="selection-qty"
+                                           x-model="options[index].bundle_selections[selectionIndex].selection_qty">
+                                </label>
+                                <label>
+                                    <input type="checkbox" data-role="selection-default"
+                                           :checked="String(options[index].bundle_selections[selectionIndex].is_default) === '1'"
+                                           @change="setDefault(index, selectionIndex, $event.target.checked)">
+                                    <span><?= $escaper->escapeHtml(__('Default')) ?></span>
+                                </label>
+                                <label>
+                                    <input type="checkbox" data-role="selection-user-qty"
+                                           :checked="String(options[index].bundle_selections[selectionIndex].selection_can_change_qty) === '1'"
+                                           @change="options[index].bundle_selections[selectionIndex].selection_can_change_qty = $event.target.checked ? '1' : '0'">
+                                    <span><?= $escaper->escapeHtml(__('User Defined')) ?></span>
+                                </label>
+                                <template x-if="!isDynamicPrice()">
+                                    <span>
+                                        <label>
+                                            <span><?= $escaper->escapeHtml(__('Price')) ?></span>
+                                            <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'bundle-options')) ?>"
+                                                   type="number" min="0" step="any" data-role="selection-price"
+                                                   x-model="options[index].bundle_selections[selectionIndex].selection_price_value">
+                                        </label>
+                                        <label>
+                                            <span><?= $escaper->escapeHtml(__('Price Type')) ?></span>
+                                            <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'bundle-options')) ?>"
+                                                    data-role="selection-price-type"
+                                                    x-model="options[index].bundle_selections[selectionIndex].selection_price_type">
+                                                <option value="0"><?= $escaper->escapeHtml(__('Fixed')) ?></option>
+                                                <option value="1"><?= $escaper->escapeHtml(__('Percent')) ?></option>
+                                            </select>
+                                        </label>
+                                    </span>
+                                </template>
+                                <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'bundle-options')) ?>"
+                                        data-action="move-selection-up" @click="moveSelection(index, selectionIndex, -1)">
+                                    <?= $escaper->escapeHtml(__('Move Up')) ?>
+                                </button>
+                                <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'bundle-options')) ?>"
+                                        data-action="move-selection-down" @click="moveSelection(index, selectionIndex, 1)">
+                                    <?= $escaper->escapeHtml(__('Move Down')) ?>
+                                </button>
+                                <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'bundle-options')) ?>"
+                                        data-action="remove-selection" @click="removeSelection(index, selectionIndex)">
+                                    <?= $escaper->escapeHtml(__('Remove')) ?>
+                                </button>
+                            </li>
+                        </template>
+                    </ul>
+                    <div class="<?= $escaper->escapeHtml($css('admin__field', 'bundle-options')) ?>">
+                        <label>
+                            <span><?= $escaper->escapeHtml(__('Add products to option: search by name or SKU')) ?></span>
+                            <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'bundle-options')) ?>"
+                                   type="search" data-role="selection-search"
+                                   x-model="searchState(index).query"
+                                   @input.debounce.300ms="search(index)"
+                                   @keydown.enter.prevent="search(index)">
+                        </label>
+                        <p role="status" aria-live="polite" x-text="searchState(index).message"></p>
+                        <ul data-role="selection-results">
+                            <template x-for="product in searchState(index).results" :key="product.id">
+                                <li data-role="selection-result" :data-sku="product.sku">
+                                    <span x-text="product.name"></span>
+                                    (<span x-text="product.sku"></span>)
+                                    <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'bundle-options')) ?>"
+                                            data-action="add-selection"
+                                            :disabled="isSelected(index, product.id)"
+                                            @click="addSelection(index, product)">
+                                        <?= $escaper->escapeHtml(__('Add')) ?>
+                                    </button>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                    <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'bundle-options')) ?>"
+                            data-action="move-option-up" @click="moveOption(index, -1)">
+                        <?= $escaper->escapeHtml(__('Move Option Up')) ?>
+                    </button>
+                    <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'bundle-options')) ?>"
+                            data-action="move-option-down" @click="moveOption(index, 1)">
+                        <?= $escaper->escapeHtml(__('Move Option Down')) ?>
+                    </button>
+                    <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'bundle-options')) ?>"
+                            data-action="remove-bundle-option" @click="removeOption(index)">
+                        <?= $escaper->escapeHtml(__('Delete Option')) ?>
+                    </button>
+                </div>
+            </template>
+            <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'bundle-options')) ?>"
+                    data-action="add-bundle-option" @click="addOption">
+                <?= $escaper->escapeHtml(__('Add Option')) ?>
+            </button>
+        </fieldset>
+    </div>
+</div>

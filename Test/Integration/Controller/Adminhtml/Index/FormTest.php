@@ -4,6 +4,7 @@ namespace Loki\AdminProduct\Test\Integration\Controller\Adminhtml\Index;
 
 use Loki\AdminProduct\Test\Fixture\CatalogProduct as ProductFixture;
 use Loki\AdminProduct\Test\Fixture\CatalogCategory as CategoryFixture;
+use Magento\Bundle\Test\Fixture\Product as BundleProductFixture;
 use Magento\Catalog\Model\ProductFactory;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
@@ -85,17 +86,7 @@ class FormTest extends AbstractBackendController
     }
 
     #[DbIsolation(true)]
-    #[DataFixture(ProductFixture::class, [
-        'sku' => 'loki-form-bundle',
-        'type_id' => 'bundle',
-        'custom_attributes' => [
-            'price_view' => '0',
-            'sku_type' => '0',
-            'price_type' => '0',
-            'weight_type' => '0',
-            'shipment_type' => '0',
-        ],
-    ], 'product')]
+    #[DataFixture(ProductFixture::class, ['sku' => 'loki-form-configurable', 'type_id' => 'configurable'], 'product')]
     public function testUnsupportedProductTypesRedirectToTheCoreForm(): void
     {
         $product = DataFixtureStorageManager::getStorage()->get('product');
@@ -132,6 +123,19 @@ class FormTest extends AbstractBackendController
     }
 
     #[DbIsolation(true)]
+    #[DataFixture(BundleProductFixture::class, ['sku' => 'loki-form-bundle'], 'product')]
+    public function testBundleProductsGetTheirOwnEditorAndADisabledPrice(): void
+    {
+        $product = DataFixtureStorageManager::getStorage()->get('product');
+        $this->dispatch($this->uri.'/id/'.$product->getId());
+
+        $this->assertSame(200, $this->getResponse()->getHttpResponseCode());
+        $body = html_entity_decode((string)$this->getResponse()->getBody());
+        $this->assertStringContainsString('x-data="LokiProductBundle"', $body);
+        $this->assertStringContainsString('data-disabled-by="product__price_type"', $body);
+    }
+
+    #[DbIsolation(true)]
     #[DataFixture(ProductFixture::class, ['sku' => 'loki-form-plain'], 'product')]
     public function testSimpleProductsHaveNoGroupedEditor(): void
     {
@@ -141,6 +145,7 @@ class FormTest extends AbstractBackendController
         $body = (string)$this->getResponse()->getBody();
         $this->assertStringNotContainsString('data-fieldset="product_grouped"', $body);
         $this->assertStringNotContainsString('x-data="LokiProductDownloadable"', $body);
+        $this->assertStringNotContainsString('x-data="LokiProductBundle"', $body);
     }
 
     public function testMissingProductRedirectsToTheGrid(): void

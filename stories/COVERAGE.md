@@ -45,7 +45,7 @@ Security/payload follow-up gates: stale or malicious hidden association values m
 | Reviews | same: managing-product-reviews | Native review listing/actions plus independent review ACL |
 | Simple/virtual | `product-types`: editing-simple-and-virtual-products | Create/edit/reopen and relevant stock/weight/option rules |
 | Configurable | same: generating-configurable-variations, editing-configurable-associations | Variation wizard, attributes/options, child creation/association and storefront selection |
-| Bundle | same: managing-bundle-options | Options/selections, quantity flags, dynamic/fixed modes, shipping and invalid rows |
+| Bundle | same: managing-bundle-options | Creation, options, selections, quantity, default, ordering and removal verified in `product-bundle.spec.ts` (1 passed) and `FormTest`. Dynamic price disables the core price field. Still open: fixed-price selection prices in the browser, shipping mode, invalid rows |
 | Grouped | same: managing-grouped-products | Creation from the type menu, association, quantities, ordering and removal verified in `product-grouped.spec.ts` (1 passed) and `FormTest`. Still open: child preservation check, ordering in the browser |
 | Downloadable | same: managing-downloadable-products | Link and sample creation with uploads, price, download limit, change and removal verified in `product-downloadable.spec.ts` (1 passed). Still open: URL links (needs the domain allow-list), shareable and sort order, omitted file preservation |
 | No fallback | same: opening-any-supported-native-type | Render and complete all type workflows in Loki, including post-save |

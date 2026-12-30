@@ -291,6 +291,33 @@ switch ($input['action']) {
         ];
         break;
 
+    case 'bundle':
+        $sku = (string)$input['sku'];
+        if (!str_starts_with($sku, $marker . '-')) {
+            throw new RuntimeException('Refusing to read a product outside this fixture.');
+        }
+        $product = $productRepository->get($sku, false, 0, true);
+        $options = $product->getExtensionAttributes()->getBundleProductOptions() ?? [];
+        usort($options, static fn ($a, $b): int => (int)$a->getPosition() <=> (int)$b->getPosition());
+        $result = [
+            'type' => $product->getTypeId(),
+            'options' => array_map(static function ($option): array {
+                $links = $option->getProductLinks() ?? [];
+                usort($links, static fn ($a, $b): int => (int)$a->getPosition() <=> (int)$b->getPosition());
+                return [
+                    'title' => (string)$option->getTitle(),
+                    'type' => (string)$option->getType(),
+                    'required' => (bool)$option->getRequired(),
+                    'selections' => array_map(static fn ($link): array => [
+                        'sku' => (string)$link->getSku(),
+                        'qty' => (float)$link->getQty(),
+                        'default' => (bool)$link->getIsDefault(),
+                    ], $links),
+                ];
+            }, array_values($options)),
+        ];
+        break;
+
     case 'link':
         $product = $ownedProduct((int)$input['id']);
         $target = $ownedProduct((int)$input['targetId']);
