@@ -6,6 +6,7 @@ use Loki\AdminProduct\Test\Fixture\CatalogProduct as ProductFixture;
 use Loki\AdminProduct\Test\Fixture\CatalogCategory as CategoryFixture;
 use Magento\Bundle\Test\Fixture\Product as BundleProductFixture;
 use Magento\Catalog\Model\ProductFactory;
+use Magento\Review\Test\Fixture\Review as ReviewFixture;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
 use Magento\TestFramework\Fixture\DbIsolation;
@@ -143,6 +144,21 @@ class FormTest extends AbstractBackendController
         $body = html_entity_decode((string)$this->getResponse()->getBody());
         $this->assertStringContainsString('x-data="LokiProductBundle"', $body);
         $this->assertStringContainsString('data-disabled-by="product__price_type"', $body);
+    }
+
+    #[DbIsolation(true)]
+    #[DataFixture(ProductFixture::class, ['sku' => 'loki-form-reviewed'], 'product')]
+    #[DataFixture(ReviewFixture::class, ['entity_pk_value' => '$product.id$', 'title' => 'Loki review title'], 'review')]
+    public function testTheReviewsOfAProductAreListedWithALinkToTheCoreEditor(): void
+    {
+        $product = DataFixtureStorageManager::getStorage()->get('product');
+        $review = DataFixtureStorageManager::getStorage()->get('review');
+        $this->dispatch($this->uri.'/id/'.$product->getId());
+
+        $body = html_entity_decode((string)$this->getResponse()->getBody());
+        $this->assertStringContainsString('data-review-id="'.$review->getId().'"', $body);
+        $this->assertStringContainsString('Loki review title', $body);
+        $this->assertStringContainsString('review/product/edit/id/'.$review->getId().'/', $body);
     }
 
     #[DbIsolation(true)]

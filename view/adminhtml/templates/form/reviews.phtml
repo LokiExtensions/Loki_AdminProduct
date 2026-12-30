@@ -1,0 +1,69 @@
+<?php
+declare(strict_types=1);
+
+use Loki\AdminProduct\ViewModel\ProductReviews;
+use Loki\Components\Factory\ViewModelFactory;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @version 0.1.0 */
+/** @var Escaper $escaper */
+/** @var Template $block */
+/** @var ViewModelFactory $viewModelFactory */
+/** @var ProductReviews $viewModel */
+$viewModel = $viewModelFactory->get(ProductReviews::class);
+if (false === $viewModel->isAllowed()) {
+    return;
+}
+$reviews = $viewModel->getReviews();
+?>
+<div class="<?= $escaper->escapeHtml($css('admin__collapsible-block-wrapper', 'reviews')) ?>"
+     data-fieldset="product_reviews" x-data="{open: false}">
+    <div class="<?= $escaper->escapeHtml($css('fieldset-wrapper-title', 'reviews')) ?>"
+         tabindex="0" role="button" :aria-expanded="open"
+         @click="open = !open" @keydown.enter.prevent="open = !open">
+        <strong class="<?= $escaper->escapeHtml($css('admin__collapsible-title', 'reviews')) ?>">
+            <span><?= $escaper->escapeHtml(__('Product Reviews')) ?></span>
+        </strong>
+    </div>
+    <div class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', 'reviews')) ?>" x-show="open">
+        <?php if (empty($reviews)): ?>
+            <p data-role="no-reviews"><?= $escaper->escapeHtml(__('This product has no reviews.')) ?></p>
+        <?php else: ?>
+            <table class="<?= $escaper->escapeHtml($css('data-grid', 'reviews')) ?>" data-role="product-reviews">
+                <caption class="<?= $escaper->escapeHtml($css('admin__control-support-text', 'reviews')) ?>">
+                    <?= $escaper->escapeHtml(__('Reviews of this product')) ?>
+                </caption>
+                <thead>
+                    <tr>
+                        <th scope="col"><?= $escaper->escapeHtml(__('ID')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Created')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Title')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Nickname')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Action')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($reviews as $review): ?>
+                        <tr data-role="product-review" data-review-id="<?= $escaper->escapeHtmlAttr($review['id']) ?>">
+                            <td><?= $escaper->escapeHtml($review['id']) ?></td>
+                            <td><?= $escaper->escapeHtml($review['date']) ?></td>
+                            <td><?= $escaper->escapeHtml($review['title']) ?></td>
+                            <td><?= $escaper->escapeHtml($review['nickname']) ?></td>
+                            <td><?= $escaper->escapeHtml($review['status']) ?></td>
+                            <td>
+                                <a href="<?= $escaper->escapeUrl($review['url']) ?>">
+                                    <?= $escaper->escapeHtml(__('Edit')) ?>
+                                    <span class="<?= $escaper->escapeHtml($css('admin__control-support-text', 'reviews')) ?>">
+                                        <?= $escaper->escapeHtml(__('review %1', $review['id'])) ?>
+                                    </span>
+                                </a>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php endif; ?>
+    </div>
+</div>
