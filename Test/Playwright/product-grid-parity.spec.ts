@@ -85,4 +85,22 @@ test.describe('Loki products grid baseline (not full native parity)', () => {
         await expect(page.locator('.loki-form input[data-name="product__sku"]')).toHaveValue('');
     });
 
+    test('no export is offered, like the core grid', async ({page}) => {
+        await gotoMenuLink(page, 'catalog/product/');
+        await expect(page.locator('[data-bind*="export"], .admin__data-grid-export')).toHaveCount(0);
+
+        await gotoMenuLink(page, 'loki_catalog_product/index/index/');
+        await waitForLokiGrid(page);
+        await expect(lokiGrid(page).locator('[data-role="export-toggle"]')).toHaveCount(0);
+    });
+
+    test('the mass action "Update attributes" opens the native attribute editor for the selection', async ({page}) => {
+        await lokiSearch(page, marker);
+        await lokiGrid(page).locator(`input[data-row-id="${ids[0]}"]`).click();
+        await lokiGrid(page).getByRole('button', {name: 'Bulk actions'}).click();
+        await lokiGrid(page).locator('[data-role="mass-actions"] > li').filter({hasText: 'Update attributes'}).click();
+
+        await expect(page).toHaveURL(/catalog\/product_action_attribute\/edit/);
+    });
+
 });

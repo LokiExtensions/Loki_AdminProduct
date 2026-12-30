@@ -50,8 +50,8 @@ Security/payload follow-up gates: stale or malicious hidden association values m
 | Downloadable | same: managing-downloadable-products | Link and sample creation with uploads, price, download limit, change and removal verified in `product-downloadable.spec.ts` (1 passed). Still open: URL links (needs the domain allow-list), shareable and sort order, omitted file preservation |
 | No fallback | same: opening-any-supported-native-type | Render and complete all type workflows in Loki, including post-save |
 | Grid | `product-grid-and-security`: using-the-product-grid | Search/filter/sort/page/columns/bookmarks and type-specific entry points |
-| Mass actions | same: applying-mass-actions | Explicit/all-matching/excluded selections, native actions and partial failures |
-| Export | same: exporting-products | Only exports actually offered by native installed version |
+| Mass actions | same: applying-mass-actions | Change status, delete and the native attribute editor for the selection verified in `product-grid-parity.spec.ts`. Still open: all-matching and excluded selections, partial failures |
+| Export | same: exporting-products | The core Open Source product grid offers no export, and neither does the Loki grid (`product-grid-parity.spec.ts`) |
 | ACL | same: catalog-permission-is-denied, an-action-specific-permission-is-denied | Restricted roles, direct requests and unchanged persisted data |
 | CSRF | same: the-form-key-is-invalid | Missing/invalid/valid form-key requests for each mutation surface |
 | Session | same: the-session-expires | Authentication enforcement and truthful failure feedback |
