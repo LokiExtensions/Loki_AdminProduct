@@ -29,7 +29,7 @@ class Search extends Action implements HttpGetActionInterface
 
     public function execute(): ResultInterface
     {
-        $keyword = trim((string)$this->getRequest()->getParam('q'));
+        $keyword = trim((string)$this->getRequest()->getParam('q'), " \n\r\t\v\x00");
         $result = $this->jsonFactory->create();
         if (mb_strlen($keyword) < self::MIN_LENGTH) {
             return $result->setData([]);
