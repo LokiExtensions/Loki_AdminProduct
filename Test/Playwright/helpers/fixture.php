@@ -98,7 +98,7 @@ switch ($input['action']) {
         $root = $categoryRepository->get((int)$store->getRootCategoryId(), 0);
         $category = $om->create(Category::class);
         $category->setStoreId(0)->setName($marker)->setUrlKey($marker)->setIsActive(true)
-            ->setIncludeInMenu(false)->setParentId($root->getId())->setPath($root->getPath());
+            ->setIncludeInMenu(false)->setParentId($root->getId());
         $category = $categoryRepository->save($category);
         if ((int)$category->getId() <= 0) {
             throw new RuntimeException('The saved fixture category has no persisted ID.');

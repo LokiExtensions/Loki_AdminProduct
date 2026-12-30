@@ -21,7 +21,6 @@
                         <item name="configurable" xsi:type="string">configurable</item>
                     </argument>
                     <argument name="ui_excluded_fields" xsi:type="array">
-                        <item name="category_ids" xsi:type="string">product__category_ids</item>
                         <item name="affected_attribute_set" xsi:type="string">configurableAffectedAttributeSet</item>
                         <item name="new_attribute_set_name" xsi:type="string">configurableNewAttributeSetName</item>
                         <item name="existing_attribute_set_id" xsi:type="string">configurableExistingAttributeSetId</item>

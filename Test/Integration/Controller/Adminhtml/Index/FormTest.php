@@ -42,10 +42,12 @@ class FormTest extends AbstractBackendController
         $this->assertStringContainsString('Loki Form Product', $body);
         $this->assertStringContainsString('Advanced Pricing', $body);
         $this->assertStringContainsString('/catalog/product/save/id/'.$product->getId().'/type/simple/', str_replace('\\/', '/', $body));
-        $this->assertStringContainsString('"category_ids":["'.$category->getId().'"]', $body);
+        $this->assertStringContainsString('"product__category_ids":["'.$category->getId().'"]', $body);
+        $this->assertStringContainsString('"product__category_ids":"product[category_ids]"', $body);
         $this->assertStringContainsString('Open in Core Editor', $body);
         $this->assertStringContainsString('Save &amp; Duplicate', htmlspecialchars($body));
-        $this->assertStringNotContainsString('data-name="product__category_ids"', $body);
+        $this->assertStringContainsString('x-data="CategorySelection"', $body);
+        $this->assertStringContainsString('data-field-code="product__category_ids"', $body);
         $this->assertStringNotContainsString('Customizable Options', $body);
         $this->assertStringNotContainsString('data-name="product__price_qty"', $body);
     }

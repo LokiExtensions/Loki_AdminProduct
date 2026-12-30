@@ -9,6 +9,13 @@
             </argument>
         </arguments>
     </type>
+    <type name="Loki\AdminComponents\UiComponent\FormDefinitionReader">
+        <arguments>
+            <argument name="fieldTypesByComponent" xsi:type="array">
+                <item name="components/new-category" xsi:type="string">category_selection</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Loki\AdminComponents\UiComponent\ListingDefinitionReader">
         <arguments>
             <argument name="cellTemplates" xsi:type="array">
