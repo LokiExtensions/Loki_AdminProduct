@@ -291,6 +291,61 @@ switch ($input['action']) {
         ];
         break;
 
+    case 'attribute':
+        $code = $marker . '_' . preg_replace('/[^a-z0-9]/', '', strtolower((string)$input['name']));
+        $attribute = $om->create(\Magento\Catalog\Model\ResourceModel\Eav\Attribute::class);
+        $options = ['value' => [], 'order' => []];
+        foreach ((array)$input['options'] as $index => $label) {
+            $options['value']['option_' . $index] = [0 => $label];
+            $options['order']['option_' . $index] = $index + 1;
+        }
+        $attribute->setData([
+            'attribute_code' => $code,
+            'entity_type_id' => $entityType->getId(),
+            'frontend_input' => 'select',
+            'frontend_label' => [$marker . ' ' . $input['name']],
+            'backend_type' => 'int',
+            'source_model' => \Magento\Eav\Model\Entity\Attribute\Source\Table::class,
+            'is_user_defined' => 1,
+            'is_global' => \Magento\Eav\Model\Entity\Attribute\ScopedAttributeInterface::SCOPE_GLOBAL,
+            'is_required' => 0,
+            'option' => $options,
+        ])->save();
+        $result = ['code' => $code, 'id' => (string)$attribute->getId()];
+        break;
+
+    case 'configurable':
+        $sku = (string)$input['sku'];
+        if (!str_starts_with($sku, $marker . '-')) {
+            throw new RuntimeException('Refusing to read a product outside this fixture.');
+        }
+        $product = $productRepository->get($sku, false, 0, true);
+        $type = $product->getTypeInstance();
+        $children = [];
+        foreach ($type->getUsedProducts($product) as $child) {
+            $child = $productRepository->get($child->getSku(), false, 0, true);
+            $children[] = [
+                'sku' => (string)$child->getSku(),
+                'price' => (float)$child->getPrice(),
+                'status' => (int)$child->getStatus(),
+                'type' => (string)$child->getTypeId(),
+                'values' => array_values(array_map(
+                    static fn ($attribute): string => (string)$child->getAttributeText($attribute['attribute_code']),
+                    $type->getConfigurableAttributesAsArray($product)
+                )),
+            ];
+        }
+        usort($children, static fn ($a, $b): int => strcmp($a['sku'], $b['sku']));
+        $result = [
+            'type' => $product->getTypeId(),
+            'attributes' => array_values(array_map(
+                static fn ($attribute): string => (string)$attribute['attribute_code'],
+                $type->getConfigurableAttributesAsArray($product)
+            )),
+            'children' => $children,
+        ];
+        break;
+
     case 'bundle':
         $sku = (string)$input['sku'];
         if (!str_starts_with($sku, $marker . '-')) {
@@ -484,6 +539,15 @@ switch ($input['action']) {
                 $categoryRepository->delete($category);
             });
         }
+        $attempt('Delete attributes', function () use ($db, $table, $om, $marker): void {
+            $codes = $db->fetchCol(
+                $db->select()->from($table('eav_attribute'), 'attribute_id')
+                    ->where('attribute_code LIKE ?', $marker . '\\_%')
+            );
+            foreach ($codes as $id) {
+                $om->create(\Magento\Catalog\Model\ResourceModel\Eav\Attribute::class)->load($id)->delete();
+            }
+        });
         $attempt('Delete attribute set', function () use ($findSet, $db, $table, $om): void {
             $setId = $findSet();
             if (!$setId) {

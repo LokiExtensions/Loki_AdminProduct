@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="loki_catalog_product.form">
+            <arguments>
+                <argument name="ui_excluded_fields" xsi:type="array">
+                    <item name="product__price" xsi:type="string">product__price</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceBlock name="loki-admin.form.editors">
+            <block name="loki-admin.product.configurable" template="Loki_AdminProduct::form/configurable.phtml"/>
+        </referenceBlock>
+    </body>
+</page>

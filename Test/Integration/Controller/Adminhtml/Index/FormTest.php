@@ -85,14 +85,24 @@ class FormTest extends AbstractBackendController
         $this->assertStringContainsString('/catalog/product/save/type/simple/store/0/set/' . $setId . '/', $body);
     }
 
+    public function testProductTypesOfOtherModulesRedirectToTheCoreForm(): void
+    {
+        $this->dispatch($this->uri.'/type/lokicustom');
+
+        $this->assertRedirect($this->stringContains('catalog/product/new'));
+    }
+
     #[DbIsolation(true)]
     #[DataFixture(ProductFixture::class, ['sku' => 'loki-form-configurable', 'type_id' => 'configurable'], 'product')]
-    public function testUnsupportedProductTypesRedirectToTheCoreForm(): void
+    public function testConfigurableProductsGetTheirOwnEditorWithoutAPrice(): void
     {
         $product = DataFixtureStorageManager::getStorage()->get('product');
         $this->dispatch($this->uri.'/id/'.$product->getId());
 
-        $this->assertRedirect($this->stringContains('catalog/product/edit/id/'.$product->getId().'/'));
+        $this->assertSame(200, $this->getResponse()->getHttpResponseCode());
+        $body = html_entity_decode((string)$this->getResponse()->getBody());
+        $this->assertStringContainsString('x-data="LokiProductConfigurable"', $body);
+        $this->assertStringNotContainsString('data-name="product__price"', $body);
     }
 
     #[DbIsolation(true)]
@@ -146,6 +156,7 @@ class FormTest extends AbstractBackendController
         $this->assertStringNotContainsString('data-fieldset="product_grouped"', $body);
         $this->assertStringNotContainsString('x-data="LokiProductDownloadable"', $body);
         $this->assertStringNotContainsString('x-data="LokiProductBundle"', $body);
+        $this->assertStringNotContainsString('x-data="LokiProductConfigurable"', $body);
     }
 
     public function testMissingProductRedirectsToTheGrid(): void

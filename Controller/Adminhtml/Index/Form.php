@@ -17,7 +17,7 @@ class Form extends Action implements HttpGetActionInterface
     /**
      * Product types without components (like configurations, bundle options or links) that the Loki form lacks
      */
-    private const SUPPORTED_TYPES = ['simple', 'virtual', 'grouped', 'downloadable', 'bundle'];
+    private const SUPPORTED_TYPES = ['simple', 'virtual', 'grouped', 'downloadable', 'bundle', 'configurable'];
 
     public function __construct(
         Context $context,

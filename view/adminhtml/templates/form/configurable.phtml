@@ -1,0 +1,260 @@
+<?php
+declare(strict_types=1);
+
+use Loki\AdminProduct\ViewModel\ConfigurableAttributes;
+use Loki\Components\Factory\ViewModelFactory;
+use Magento\Framework\Escaper;
+use Magento\Framework\Serialize\Serializer\Json;
+use Magento\Framework\View\Element\Template;
+
+/** @version 0.1.0 */
+/** @var Escaper $escaper */
+/** @var Template $block */
+/** @var ViewModelFactory $viewModelFactory */
+/** @var ConfigurableAttributes $viewModel */
+$viewModel = $viewModelFactory->get(ConfigurableAttributes::class);
+$json = new Json();
+?>
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('LokiProductConfigurable', () => ({
+            open: true,
+            available: [],
+            selected: {},
+            rows: [],
+            locked: false,
+            message: '',
+            init() {
+                this.available = JSON.parse(this.$el.dataset.attributes);
+                const product = this.uiExtraData.product ?? (this.uiExtraData.product = {});
+                const saved = product.configurable_attributes_data;
+                (saved && !Array.isArray(saved) ? Object.values(saved) : []).forEach(attribute => {
+                    this.selected[attribute.attribute_id] = Object.keys(attribute.values || {}).map(String);
+                });
+                this.rows = Array.isArray(this.uiExtraData['configurable-matrix'])
+                    ? this.uiExtraData['configurable-matrix'].map(row => ({...row, was_changed: ''}))
+                    : [];
+                delete this.uiExtraData['configurable-matrix'];
+                this.locked = this.rows.length > 0;
+                this.sync();
+            },
+            attribute(id) {
+                return this.available.find(attribute => attribute.id === String(id));
+            },
+            isSelected(id) {
+                return String(id) in this.selected;
+            },
+            toggleAttribute(id, checked) {
+                if (checked) {
+                    this.selected[id] = [];
+                } else {
+                    delete this.selected[id];
+                }
+                this.sync();
+            },
+            hasValue(id, value) {
+                return (this.selected[id] || []).includes(value);
+            },
+            toggleValue(id, value, checked) {
+                const values = (this.selected[id] || []).filter(candidate => candidate !== value);
+                if (checked) {
+                    values.push(value);
+                }
+                this.selected[id] = values;
+                this.sync();
+            },
+            chosenAttributes() {
+                return this.available.filter(attribute => this.isSelected(attribute.id));
+            },
+            rowKey(row) {
+                let configuration = {};
+                try {
+                    configuration = JSON.parse(row.configurable_attribute || '{}');
+                } catch (error) {
+                    configuration = {};
+                }
+
+                return this.chosenAttributes().map(attribute => configuration[attribute.code]).join('-');
+            },
+            combinations() {
+                let combinations = [[]];
+                this.chosenAttributes().forEach(attribute => {
+                    const values = (this.selected[attribute.id] || []).map(value => ({attribute, value}));
+                    combinations = combinations.flatMap(combination => values.map(value => [...combination, value]));
+                });
+
+                return combinations.filter(combination => combination.length === this.chosenAttributes().length);
+            },
+            generate() {
+                this.message = '';
+                const sku = String(this.item.product__sku || '').trim();
+                const name = String(this.item.product__name || '').trim();
+                if (this.chosenAttributes().length === 0 || this.combinations().length === 0) {
+                    this.message = '<?= $escaper->escapeJs(__('Select at least one attribute with values.')) ?>';
+                    return;
+                }
+                if (sku === '' || name === '') {
+                    this.message = '<?= $escaper->escapeJs(__('Enter a name and SKU before generating variations.')) ?>';
+                    return;
+                }
+
+                const known = this.rows.map(row => this.rowKey(row));
+                this.combinations().forEach(combination => {
+                    const key = combination.map(item => item.value).join('-');
+                    if (known.includes(key)) {
+                        return;
+                    }
+
+                    const labels = combination.map(item => item.attribute.options.find(
+                        option => option.value === item.value
+                    ).label);
+                    const configuration = {};
+                    combination.forEach(item => configuration[item.attribute.code] = item.value);
+                    this.rows.push({
+                        id: '',
+                        sku: sku + '-' + labels.join('-'),
+                        name: name + '-' + labels.join('-'),
+                        price: '',
+                        qty: '0',
+                        weight: '',
+                        status: '1',
+                        configurable_attribute: JSON.stringify(configuration),
+                        variationKey: key,
+                        newProduct: 1,
+                        attributes: combination.map((item, index) => item.attribute.label + ': ' + labels[index]).join(', '),
+                    });
+                });
+                this.locked = true;
+                this.sync();
+            },
+            changed(row) {
+                row.was_changed = '1';
+                this.sync();
+            },
+            remove(index) {
+                this.rows.splice(index, 1);
+                this.locked = this.rows.length > 0;
+                this.sync();
+            },
+            sync() {
+                const chosen = this.chosenAttributes();
+                const data = {};
+                chosen.forEach((attribute, position) => {
+                    const values = {};
+                    (this.selected[attribute.id] || []).forEach(value => {
+                        values[value] = {include: 1, value_index: value};
+                    });
+                    data[attribute.id] = {
+                        attribute_id: attribute.id,
+                        code: attribute.code,
+                        label: attribute.label,
+                        position: String(position),
+                        values,
+                    };
+                });
+                this.uiExtraData.product.configurable_attributes_data = chosen.length ? data : [];
+                this.uiExtraData.attributes = chosen.map(attribute => attribute.id);
+                this.uiExtraData.affect_configurable_product_attributes = '1';
+                this.uiExtraData['new-variations-attribute-set-id'] = this.item.product__attribute_set_id || '';
+                this.uiExtraData.associated_product_ids_serialized = JSON.stringify(
+                    this.rows.filter(row => !row.newProduct).map(row => row.id)
+                );
+                this.uiExtraData['configurable-matrix-serialized'] = JSON.stringify(this.rows.map(row => {
+                    const copy = {...row};
+                    delete copy.product_link;
+                    delete copy.thumbnail_image;
+                    return copy;
+                }));
+            },
+        }));
+    });
+</script>
+<div class="<?= $escaper->escapeHtml($css('admin__collapsible-block-wrapper', 'configurable')) ?>"
+     data-fieldset="product_configurable"
+     x-data="LokiProductConfigurable"
+     data-attributes="<?= $escaper->escapeHtmlAttr($json->serialize($viewModel->getAttributes())) ?>">
+    <div class="<?= $escaper->escapeHtml($css('fieldset-wrapper-title', 'configurable')) ?>"
+         tabindex="0" role="button" :aria-expanded="open"
+         @click="open = !open" @keydown.enter.prevent="open = !open">
+        <strong class="<?= $escaper->escapeHtml($css('admin__collapsible-title', 'configurable')) ?>">
+            <span><?= $escaper->escapeHtml(__('Configurations')) ?></span>
+        </strong>
+    </div>
+    <div class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', 'configurable')) ?>" x-show="open">
+        <fieldset class="<?= $escaper->escapeHtml($css('admin__fieldset', 'configurable')) ?>">
+            <legend><?= $escaper->escapeHtml(__('Attributes and values')) ?></legend>
+            <p role="status" aria-live="polite" data-role="configurable-message" x-text="message"></p>
+            <template x-for="attribute in available" :key="attribute.id">
+                <div data-role="configurable-attribute" :data-code="attribute.code">
+                    <label>
+                        <input type="checkbox" data-role="attribute-toggle"
+                               :disabled="locked && !isSelected(attribute.id)"
+                               :checked="isSelected(attribute.id)"
+                               @change="toggleAttribute(attribute.id, $event.target.checked)">
+                        <span x-text="attribute.label"></span>
+                    </label>
+                    <template x-if="isSelected(attribute.id)">
+                        <ul>
+                            <template x-for="option in attribute.options" :key="option.value">
+                                <li>
+                                    <label>
+                                        <input type="checkbox" data-role="value-toggle" :data-label="option.label"
+                                               :checked="hasValue(attribute.id, option.value)"
+                                               @change="toggleValue(attribute.id, option.value, $event.target.checked)">
+                                        <span x-text="option.label"></span>
+                                    </label>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                </div>
+            </template>
+            <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'configurable')) ?>"
+                    data-action="generate-variations" @click="generate">
+                <?= $escaper->escapeHtml(__('Generate Variations')) ?>
+            </button>
+
+            <h3><?= $escaper->escapeHtml(__('Current Variations')) ?></h3>
+            <template x-for="(row, index) in rows" :key="row.id || row.variationKey">
+                <div data-role="configurable-variation" :data-sku="row.sku">
+                    <p data-role="variation-attributes" x-text="row.attributes"></p>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('SKU')) ?></span>
+                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'configurable')) ?>"
+                               type="text" data-role="variation-sku" x-model="row.sku" @change="changed(row)">
+                    </label>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Price')) ?></span>
+                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'configurable')) ?>"
+                               type="number" min="0" step="any" data-role="variation-price"
+                               x-model="row.price" @change="changed(row)">
+                    </label>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Quantity')) ?></span>
+                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'configurable')) ?>"
+                               type="number" min="0" step="any" data-role="variation-qty"
+                               x-model="row.qty" @change="changed(row)">
+                    </label>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Weight')) ?></span>
+                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'configurable')) ?>"
+                               type="number" min="0" step="any" data-role="variation-weight"
+                               x-model="row.weight" @change="changed(row)">
+                    </label>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Status')) ?></span>
+                        <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'configurable')) ?>"
+                                data-role="variation-status" x-model="row.status" @change="changed(row)">
+                            <option value="1"><?= $escaper->escapeHtml(__('Enabled')) ?></option>
+                            <option value="2"><?= $escaper->escapeHtml(__('Disabled')) ?></option>
+                        </select>
+                    </label>
+                    <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'configurable')) ?>"
+                            data-action="remove-variation" @click="remove(index)">
+                        <?= $escaper->escapeHtml(__('Remove')) ?>
+                    </button>
+                </div>
+            </template>
+        </fieldset>
+    </div>
+</div>
