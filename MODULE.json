@@ -5,12 +5,9 @@
         "Loki_AdminComponents",
         "Loki_Components",
         "Magento_Backend",
-        "Magento_Bundle",
         "Magento_Catalog",
         "Magento_ConfigurableProduct",
         "Magento_Customer",
-        "Magento_Downloadable",
-        "Magento_GroupedProduct",
         "Magento_Review",
         "Magento_Store"
     ],
