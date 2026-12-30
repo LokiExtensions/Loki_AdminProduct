@@ -18,7 +18,7 @@ $marker = $input['marker'] ?? '';
 if (strlen($marker) !== 30 || !str_starts_with($marker, 'lokiqa') || !ctype_xdigit(substr($marker, 6))) {
     throw new InvalidArgumentException('A full fixture marker is required.');
 }
-$om = Bootstrap::create(BP, $_SERVER)->getObjectManager();
+$om = Bootstrap::create(getcwd(), $_SERVER)->getObjectManager();
 $om->get(State::class)->setAreaCode('adminhtml');
 $om->get(\Magento\Framework\Registry::class)->register('isSecureArea', true);
 $resource = $om->get(ResourceConnection::class);

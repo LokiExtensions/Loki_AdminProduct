@@ -26,7 +26,8 @@ $stocks = array_filter((array)$block->getValue(), 'is_array');
                     <?php if (!empty($stock['sources']) && is_array($stock['sources'])): ?>
                         <details>
                             <summary><?= $escaper->escapeHtml(__('Show sources')) ?></summary>
-                            <table class="<?= $escaper->escapeHtml($css('admin__dynamic-rows salable-qty-sources', 'salable-quantity')) ?>">
+                            <?php $tableClass = $css('admin__dynamic-rows salable-qty-sources', 'salable-quantity'); ?>
+                            <table class="<?= $escaper->escapeHtml($tableClass) ?>">
                                 <thead>
                                     <tr>
                                         <th><?= $escaper->escapeHtml(__('Source')) ?></th>
@@ -39,10 +40,14 @@ $stocks = array_filter((array)$block->getValue(), 'is_array');
                                 </thead>
                                 <tbody>
                                     <?php foreach ($stock['sources'] as $source): ?>
+                                        <?php
+                                        $sourceEnabled = $source['source_enabled'] ?? true;
+                                        $reserved = (string)($source['reserved'] ?? '');
+                                        ?>
                                         <tr>
                                             <td>
                                                 <?= $escaper->escapeHtml((string)($source['source_name'] ?? '')) ?>
-                                                <?php if (isset($source['source_enabled']) && !$source['source_enabled']): ?>
+                                                <?php if (!$sourceEnabled): ?>
                                                     <span><?= $escaper->escapeHtml(__('Disabled')) ?></span>
                                                 <?php endif; ?>
                                                 <?php if (!empty($source['source_item_out_of_stock'])): ?>
@@ -51,7 +56,7 @@ $stocks = array_filter((array)$block->getValue(), 'is_array');
                                             </td>
                                             <td><?= $escaper->escapeHtml((string)($source['physical'] ?? '')) ?></td>
                                             <?php if (!empty($stock['source_reservations_enabled'])): ?>
-                                                <td><?= $escaper->escapeHtml((string)($source['reserved'] ?? '')) ?></td>
+                                                <td><?= $escaper->escapeHtml($reserved) ?></td>
                                             <?php endif; ?>
                                             <td><?= $escaper->escapeHtml((string)($source['salable'] ?? '')) ?></td>
                                         </tr>
