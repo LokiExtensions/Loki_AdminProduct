@@ -1,0 +1,235 @@
+<?php
+declare(strict_types=1);
+
+use Loki\AdminProduct\ViewModel\ProductMedia;
+use Loki\Components\Factory\ViewModelFactory;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @version 0.1.0 */
+/** @var Escaper $escaper */
+/** @var Template $block */
+/** @var ViewModelFactory $viewModelFactory */
+/** @var ProductMedia $viewModel */
+$viewModel = $viewModelFactory->get(ProductMedia::class);
+?>
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('LokiProductMedia', () => ({
+            baseUrl: '',
+            uploadUrl: '',
+            previews: {},
+            status: '',
+            error: '',
+            uploads: 0,
+            open: true,
+            roles: {
+                image: '<?= $escaper->escapeJs(__('Base')) ?>',
+                small_image: '<?= $escaper->escapeJs(__('Small')) ?>',
+                thumbnail: '<?= $escaper->escapeJs(__('Thumbnail')) ?>',
+                swatch_image: '<?= $escaper->escapeJs(__('Swatch')) ?>',
+            },
+            init() {
+                this.baseUrl = this.$el.dataset.baseUrl;
+                this.uploadUrl = this.$el.dataset.uploadUrl;
+                const product = this.uiExtraData.product ?? (this.uiExtraData.product = {});
+                const gallery = product.media_gallery ?? (product.media_gallery = {});
+                if (!gallery.images || Array.isArray(gallery.images)) {
+                    gallery.images = {};
+                }
+            },
+            get images() {
+                return this.uiExtraData.product.media_gallery.images;
+            },
+            keys() {
+                return Object.keys(this.images)
+                    .filter(key => this.images[key].removed !== '1' && this.images[key].removed !== 1)
+                    .sort((a, b) => Number(this.images[a].position) - Number(this.images[b].position));
+            },
+            previewUrl(key) {
+                return this.previews[key] || this.baseUrl + this.images[key].file;
+            },
+            isVideo(key) {
+                return this.images[key].media_type === 'external-video';
+            },
+            hasRole(key, role) {
+                return this.uiExtraData.product[role] === this.images[key].file;
+            },
+            toggleRole(key, role) {
+                this.uiExtraData.product[role] = this.hasRole(key, role) ? 'no_selection' : this.images[key].file;
+            },
+            isHidden(key) {
+                return this.images[key].disabled === '1' || this.images[key].disabled === 1;
+            },
+            toggleHidden(key) {
+                this.images[key].disabled = this.isHidden(key) ? '0' : '1';
+            },
+            move(key, step) {
+                const order = this.keys();
+                const index = order.indexOf(key);
+                const target = index + step;
+                if (target < 0 || target >= order.length) {
+                    return;
+                }
+
+                order.splice(target, 0, order.splice(index, 1)[0]);
+                order.forEach((orderedKey, position) => {
+                    this.images[orderedKey].position = String(position + 1);
+                });
+                this.status = this.images[key].label || this.images[key].file;
+            },
+            remove(key) {
+                const image = this.images[key];
+                Object.keys(this.roles).forEach(role => {
+                    if (this.hasRole(key, role)) {
+                        this.uiExtraData.product[role] = 'no_selection';
+                    }
+                });
+                if (String(key).startsWith('new_')) {
+                    delete this.images[key];
+                    delete this.previews[key];
+                } else {
+                    image.removed = '1';
+                }
+                this.status = '';
+            },
+            async upload(event) {
+                this.error = '';
+                const files = Array.from(event.target.files);
+                for (const file of files) {
+                    this.uploads++;
+                    try {
+                        await this.uploadFile(file);
+                    } catch (error) {
+                        this.error = file.name + ': ' + error.message;
+                    } finally {
+                        this.uploads--;
+                    }
+                }
+
+                event.target.value = '';
+            },
+            async uploadFile(file) {
+                const body = new FormData();
+                body.append('image', file);
+                body.append('param_name', 'image');
+                body.append('form_key', window.FORM_KEY || '');
+                const response = await fetch(this.uploadUrl, {
+                    method: 'POST',
+                    body,
+                    headers: {'X-Requested-With': 'XMLHttpRequest'},
+                });
+                const result = await response.json();
+                if (result.error || !result.file) {
+                    throw new Error(result.error || '<?= $escaper->escapeJs(__('The image could not be uploaded.')) ?>');
+                }
+
+                const positions = Object.values(this.images).map(image => Number(image.position) || 0);
+                const key = 'new_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+                const isFirst = this.keys().length === 0;
+                this.images[key] = {
+                    file: result.file,
+                    media_type: 'image',
+                    label: '',
+                    position: String(Math.max(0, ...positions) + 1),
+                    disabled: '0',
+                    removed: '0',
+                };
+                this.previews[key] = result.url;
+                if (isFirst) {
+                    Object.keys(this.roles).forEach(role => {
+                        const current = this.uiExtraData.product[role];
+                        if (!current || current === 'no_selection') {
+                            this.uiExtraData.product[role] = result.file;
+                        }
+                    });
+                }
+                this.status = '<?= $escaper->escapeJs(__('Uploaded')) ?> ' + file.name;
+            },
+        }));
+    });
+</script>
+<div class="<?= $escaper->escapeHtml($css('admin__collapsible-block-wrapper', 'product-media')) ?>"
+     data-fieldset="product_media"
+     x-data="LokiProductMedia"
+     data-base-url="<?= $escaper->escapeHtmlAttr($viewModel->getBaseMediaUrl()) ?>"
+     data-upload-url="<?= $escaper->escapeHtmlAttr($block->getUrl('catalog/product_gallery/upload')) ?>">
+    <div class="<?= $escaper->escapeHtml($css('fieldset-wrapper-title', 'product-media')) ?>"
+         tabindex="0"
+         role="button"
+         :aria-expanded="open"
+         @click="open = !open"
+         @keydown.enter.prevent="open = !open">
+        <strong class="<?= $escaper->escapeHtml($css('admin__collapsible-title', 'product-media')) ?>">
+            <span><?= $escaper->escapeHtml(__('Images And Videos')) ?></span>
+        </strong>
+    </div>
+    <div class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', 'product-media')) ?>" x-show="open">
+        <fieldset class="<?= $escaper->escapeHtml($css('admin__fieldset', 'product-media')) ?>">
+            <div class="<?= $escaper->escapeHtml($css('admin__field', 'product-media')) ?>">
+                <label class="<?= $escaper->escapeHtml($css('admin__field-label', 'product-media')) ?>"
+                       for="loki-product-media-upload">
+                    <span><?= $escaper->escapeHtml(__('Upload images')) ?></span>
+                </label>
+                <div class="<?= $escaper->escapeHtml($css('admin__field-control', 'product-media')) ?>">
+                    <input id="loki-product-media-upload"
+                           type="file"
+                           multiple
+                           accept="image/gif,image/jpeg,image/png"
+                           data-role="product-media-upload"
+                           @change="upload">
+                    <div role="status" aria-live="polite" data-role="product-media-status" x-text="uploads > 0 ? '<?= $escaper->escapeJs(__('Uploading…')) ?>' : status"></div>
+                    <div role="alert" class="<?= $escaper->escapeHtml($css('message message-error error', 'product-media')) ?>"
+                         data-role="product-media-error" x-show="error" x-text="error"></div>
+                </div>
+            </div>
+            <ul class="<?= $escaper->escapeHtml($css('product-media-list', 'product-media')) ?>" data-role="product-media-list">
+                <template x-for="key in keys()" :key="key">
+                    <li class="<?= $escaper->escapeHtml($css('product-media-item', 'product-media')) ?>"
+                        :data-image="images[key].file" data-role="product-media-item">
+                        <img :src="previewUrl(key)" :alt="images[key].label" width="120" height="120"
+                             style="object-fit: contain; width: 120px; height: 120px;">
+                        <p x-show="isVideo(key)"><?= $escaper->escapeHtml(__('Video (edit it in the core editor)')) ?></p>
+                        <div class="<?= $escaper->escapeHtml($css('admin__field', 'product-media')) ?>">
+                            <label class="<?= $escaper->escapeHtml($css('admin__field-label', 'product-media')) ?>" :for="'media-label-' + key">
+                                <span><?= $escaper->escapeHtml(__('Alt Text')) ?></span>
+                            </label>
+                            <div class="<?= $escaper->escapeHtml($css('admin__field-control', 'product-media')) ?>">
+                                <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'product-media')) ?>"
+                                       type="text" :id="'media-label-' + key" x-model="images[key].label" data-role="label">
+                            </div>
+                        </div>
+                        <div class="<?= $escaper->escapeHtml($css('product-media-roles', 'product-media')) ?>"
+                             role="group" aria-label="<?= $escaper->escapeHtml(__('Image Roles')) ?>">
+                            <template x-for="(label, role) in roles" :key="role">
+                                <label>
+                                    <input type="checkbox" :data-role="'role-' + role"
+                                           :checked="hasRole(key, role)" @change="toggleRole(key, role)">
+                                    <span x-text="label"></span>
+                                </label>
+                            </template>
+                            <label>
+                                <input type="checkbox" data-role="hidden" :checked="isHidden(key)" @change="toggleHidden(key)">
+                                <span><?= $escaper->escapeHtml(__('Hide from Product Page')) ?></span>
+                            </label>
+                        </div>
+                        <div class="<?= $escaper->escapeHtml($css('product-media-actions', 'product-media')) ?>">
+                            <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-media')) ?>"
+                                    data-action="move-up" @click="move(key, -1)">
+                                <?= $escaper->escapeHtml(__('Move Up')) ?>
+                            </button>
+                            <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-media')) ?>"
+                                    data-action="move-down" @click="move(key, 1)">
+                                <?= $escaper->escapeHtml(__('Move Down')) ?>
+                            </button>
+                            <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-media')) ?>"
+                                    data-action="remove" @click="remove(key)">
+                                <?= $escaper->escapeHtml(__('Delete Image')) ?>
+                            </button>
+                        </div>
+                    </li>
+                </template>
+            </ul>
+        </fieldset>
+    </div>
+</div>

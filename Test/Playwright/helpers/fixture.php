@@ -182,6 +182,39 @@ switch ($input['action']) {
         sort($result);
         break;
 
+    case 'media':
+        $product = $ownedProduct((int)$input['id']);
+        $entries = $product->getMediaGalleryEntries() ?? [];
+        usort($entries, static fn ($a, $b): int => (int)$a->getPosition() <=> (int)$b->getPosition());
+        $result = [
+            'entries' => array_map(static fn ($entry): array => [
+                'file' => (string)$entry->getFile(),
+                'label' => (string)$entry->getLabel(),
+                'position' => (int)$entry->getPosition(),
+                'hidden' => (bool)$entry->isDisabled(),
+            ], $entries),
+            'image' => (string)$product->getImage(),
+            'thumbnail' => (string)$product->getThumbnail(),
+        ];
+        break;
+
+    case 'image':
+        $product = $ownedProduct((int)$input['id']);
+        $png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+        $entries = $product->getMediaGalleryEntries() ?? [];
+        $entries[] = $om->create(\Magento\Catalog\Api\Data\ProductAttributeMediaGalleryEntryInterfaceFactory::class)
+            ->create()
+            ->setMediaType('image')
+            ->setLabel((string)$input['label'])
+            ->setPosition(count($entries) + 1)
+            ->setDisabled(false)
+            ->setTypes(count($entries) === 0 ? ['image', 'small_image', 'thumbnail'] : [])
+            ->setContent($om->create(\Magento\Framework\Api\Data\ImageContentInterfaceFactory::class)->create()
+                ->setBase64EncodedData($png)->setType('image/png')->setName($marker . '-' . (count($entries) + 1)));
+        $product->setMediaGalleryEntries($entries);
+        $productRepository->save($product);
+        break;
+
     case 'tiers':
         $product = $ownedProduct((int)$input['id']);
         $result = array_map(
@@ -216,13 +249,22 @@ switch ($input['action']) {
             $ids = array_unique(array_merge($ids, $productIds()));
         });
         foreach ($ids as $id) {
-            $attempt('Delete product ' . $id, function () use ($id, $productRepository, $ownedProduct): void {
+            $attempt('Delete product ' . $id, function () use ($id, $productRepository, $ownedProduct, $om): void {
                 try {
                     $product = $ownedProduct((int)$id);
                 } catch (\Magento\Framework\Exception\NoSuchEntityException) {
                     return;
                 }
+                $files = array_map(
+                    static fn ($entry): string => (string)$entry->getFile(),
+                    $product->getMediaGalleryEntries() ?? []
+                );
                 $productRepository->delete($product);
+                $media = $om->get(\Magento\Framework\Filesystem::class)
+                    ->getDirectoryWrite(\Magento\Framework\App\Filesystem\DirectoryList::MEDIA);
+                foreach ($files as $file) {
+                    $media->delete('catalog/product' . $file);
+                }
             });
         }
         $categories = [];

@@ -38,5 +38,8 @@
                 </arguments>
             </block>
         </referenceContainer>
+        <referenceBlock name="loki-admin.form.editors">
+            <block name="loki-admin.product.media" template="Loki_AdminProduct::form/media.phtml"/>
+        </referenceBlock>
     </body>
 </page>

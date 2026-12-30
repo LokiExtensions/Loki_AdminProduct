@@ -48,6 +48,9 @@ class FormTest extends AbstractBackendController
         $this->assertStringContainsString('Save &amp; Duplicate', htmlspecialchars($body));
         $this->assertStringContainsString('x-data="CategorySelection"', $body);
         $this->assertStringContainsString('data-field-code="product__category_ids"', $body);
+        $this->assertStringContainsString('x-data="LokiProductMedia"', $body);
+        $this->assertStringContainsString('data-upload-url="', $body);
+        $this->assertStringContainsString('catalog/product_gallery/upload', str_replace('\\/', '/', $body));
         $this->assertStringNotContainsString('Customizable Options', $body);
         $this->assertStringNotContainsString('data-name="product__price_qty"', $body);
     }
