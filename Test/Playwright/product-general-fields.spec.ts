@@ -113,4 +113,21 @@ test.describe('Loki product form edits the general fields', () => {
         await waitForLokiForm(page);
         await expect(form(page).locator('select[data-name="product__attribute_set_id"]')).toHaveValue(second.id);
     });
+
+    test('a new product is created in the chosen attribute set', async ({page}) => {
+        const second = fixture.run<{id: string; name: string}>('attributeset');
+        await gotoMenuLink(page, 'loki_catalog_product/index/index/');
+        await waitForLokiGrid(page);
+        await lokiGrid(page).getByRole('button', {name: 'Add Product'}).click();
+        await waitForLokiForm(page);
+        await form(page).locator('select[data-name="product__attribute_set_id"]').selectOption(second.id);
+        await form(page).locator('input[data-name="product__name"]').fill(`${marker} Set`);
+        await form(page).locator('input[data-name="product__sku"]').fill(`${marker}-set`);
+        await form(page).locator('input[data-name="product__price"]').fill('5');
+        await save(page);
+
+        const product = Object.entries(fixture.products()).find(([, data]) => data.sku === `${marker}-set`);
+        expect(product).toBeTruthy();
+        expect(fixture.run<Details>('details', {id: product![0]}).attributeSet).toBe(second.name);
+    });
 });
