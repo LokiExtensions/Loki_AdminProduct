@@ -49,7 +49,7 @@ test.describe('Loki products grid baseline (not full native parity)', () => {
         await lokiSearch(page, marker);
         await lokiGrid(page).locator(`input[data-row-id="${ids[0]}"]`).click();
         await lokiGrid(page).locator(`input[data-row-id="${ids[1]}"]`).click();
-        await lokiGrid(page).getByRole('button', {name: 'Actions'}).click();
+        await lokiGrid(page).getByRole('button', {name: 'Bulk actions'}).click();
         await lokiGrid(page).locator('[data-role="mass-actions"] > li').filter({hasText: 'Change status'}).click();
         await lokiGrid(page).locator('.action-submenu li').filter({hasText: 'Disable'}).click();
 
@@ -62,7 +62,7 @@ test.describe('Loki products grid baseline (not full native parity)', () => {
     test('the mass action "Delete" posts to catalog/product/massDelete', async ({page}) => {
         await lokiSearch(page, marker);
         await lokiGrid(page).locator(`input[data-row-id="${ids[2]}"]`).click();
-        await lokiGrid(page).getByRole('button', {name: 'Actions'}).click();
+        await lokiGrid(page).getByRole('button', {name: 'Bulk actions'}).click();
         page.once('dialog', dialog => dialog.accept());
         await lokiGrid(page).locator('[data-role="mass-actions"] > li').filter({hasText: 'Delete'}).click();
 

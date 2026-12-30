@@ -117,4 +117,21 @@ test.describe('Loki product form baseline (not full native parity)', () => {
         expect(product![1].price).toBe('12.00');
         await expect(page).toHaveURL(new RegExp(`/loki_catalog_product/index/form/id/${product![0]}/`));
     });
+
+    test('a virtual product is created through the type menu of "Add Product"', async ({page}) => {
+        await gotoMenuLink(page, 'loki_catalog_product/index/index/');
+        await waitForLokiGrid(page);
+        await lokiGrid(page).getByRole('button', {name: 'Toggle other actions'}).click();
+        await lokiGrid(page).locator('.dropdown-menu .item').filter({hasText: 'Virtual Product'}).click();
+        await expect(page).toHaveURL(/\/loki_catalog_product\/index\/form\/type\/virtual\//);
+        await waitForLokiForm(page);
+        await form(page).locator('input[data-name="product__name"]').fill(`${marker} Virtual`);
+        await form(page).locator('input[data-name="product__sku"]').fill(`${marker}-virtual`);
+        await form(page).locator('input[data-name="product__price"]').fill('7');
+        await form(page).getByRole('button', {name: 'Save', exact: true}).click();
+
+        await expect(page.getByText('You saved the product.')).toBeVisible();
+        const product = Object.values(fixture.products()).find(data => data.sku === `${marker}-virtual`);
+        expect(product?.type).toBe('virtual');
+    });
 });

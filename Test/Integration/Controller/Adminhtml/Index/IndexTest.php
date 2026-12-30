@@ -28,5 +28,8 @@ class IndexTest extends AbstractBackendController
         $this->assertStringContainsString('catalog/product/massDelete', $body);
         $this->assertStringContainsString('Add Product', $body);
         $this->assertStringContainsString('loki_catalog_product/index/form/type/simple/', $body);
+        foreach (['virtual', 'downloadable', 'bundle', 'grouped', 'configurable'] as $type) {
+            $this->assertStringContainsString('loki_catalog_product/index/form/type/'.$type.'/', $body);
+        }
     }
 }

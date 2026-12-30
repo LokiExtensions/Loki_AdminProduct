@@ -18,6 +18,43 @@
                             <item name="params" xsi:type="array">
                                 <item name="type" xsi:type="string">simple</item>
                             </item>
+                            <item name="options" xsi:type="array">
+                                <item name="virtual" xsi:type="array">
+                                    <item name="label" xsi:type="string" translate="true">Virtual Product</item>
+                                    <item name="url" xsi:type="string">loki_catalog_product/index/form</item>
+                                    <item name="params" xsi:type="array">
+                                        <item name="type" xsi:type="string">virtual</item>
+                                    </item>
+                                </item>
+                                <item name="downloadable" xsi:type="array">
+                                    <item name="label" xsi:type="string" translate="true">Downloadable Product</item>
+                                    <item name="url" xsi:type="string">loki_catalog_product/index/form</item>
+                                    <item name="params" xsi:type="array">
+                                        <item name="type" xsi:type="string">downloadable</item>
+                                    </item>
+                                </item>
+                                <item name="bundle" xsi:type="array">
+                                    <item name="label" xsi:type="string" translate="true">Bundle Product</item>
+                                    <item name="url" xsi:type="string">loki_catalog_product/index/form</item>
+                                    <item name="params" xsi:type="array">
+                                        <item name="type" xsi:type="string">bundle</item>
+                                    </item>
+                                </item>
+                                <item name="grouped" xsi:type="array">
+                                    <item name="label" xsi:type="string" translate="true">Grouped Product</item>
+                                    <item name="url" xsi:type="string">loki_catalog_product/index/form</item>
+                                    <item name="params" xsi:type="array">
+                                        <item name="type" xsi:type="string">grouped</item>
+                                    </item>
+                                </item>
+                                <item name="configurable" xsi:type="array">
+                                    <item name="label" xsi:type="string" translate="true">Configurable Product</item>
+                                    <item name="url" xsi:type="string">loki_catalog_product/index/form</item>
+                                    <item name="params" xsi:type="array">
+                                        <item name="type" xsi:type="string">configurable</item>
+                                    </item>
+                                </item>
+                            </item>
                         </item>
                     </argument>
                 </arguments>
