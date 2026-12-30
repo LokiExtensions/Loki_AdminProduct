@@ -55,7 +55,8 @@ $reviews = $viewModel->getReviews();
                             <td>
                                 <a href="<?= $escaper->escapeUrl($review['url']) ?>">
                                     <?= $escaper->escapeHtml(__('Edit')) ?>
-                                    <span class="<?= $escaper->escapeHtml($css('admin__control-support-text', 'reviews')) ?>">
+                                    <?php $support = $css('admin__control-support-text', 'reviews'); ?>
+                                    <span class="<?= $escaper->escapeHtml($support) ?>">
                                         <?= $escaper->escapeHtml(__('review %1', $review['id'])) ?>
                                     </span>
                                 </a>

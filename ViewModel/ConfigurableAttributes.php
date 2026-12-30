@@ -13,7 +13,12 @@ class ConfigurableAttributes implements ArgumentInterface
     }
 
     /**
-     * @return array<int, array{id: string, code: string, label: string, options: array<int, array{value: string, label: string}>}>
+     * @return array<int, array{
+     *     id: string,
+     *     code: string,
+     *     label: string,
+     *     options: array<int, array{value: string, label: string}>
+     * }>
      */
     public function getAttributes(): array
     {

@@ -94,7 +94,7 @@ $json = new Json();
                     return;
                 }
                 if (sku === '' || name === '') {
-                    this.message = '<?= $escaper->escapeJs(__('Enter a name and SKU before generating variations.')) ?>';
+                    this.message = '<?= $escaper->escapeJs(__('Enter a name and SKU before generating.')) ?>';
                     return;
                 }
 
@@ -121,7 +121,9 @@ $json = new Json();
                         configurable_attribute: JSON.stringify(configuration),
                         variationKey: key,
                         newProduct: 1,
-                        attributes: combination.map((item, index) => item.attribute.label + ': ' + labels[index]).join(', '),
+                        attributes: combination
+                            .map((item, index) => item.attribute.label + ': ' + labels[index])
+                            .join(', '),
                     });
                 });
                 this.locked = true;

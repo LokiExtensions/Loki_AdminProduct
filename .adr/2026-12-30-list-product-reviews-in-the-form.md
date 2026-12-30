@@ -11,7 +11,7 @@ The core product form shows a review grid, a `listing` component that the generi
 
 `form/reviews.phtml` lists the reviews of the product (ID, date, title, nickname, status) from the review collection and links each one to the native review editor `review/product/edit`. It is only rendered for administrators that are allowed `Magento_Review::reviews_all`, checked on the server. Review editing, approval and deletion stay with the native review pages and their ACL.
 
-The module now requires and sequences the modules whose products it edits natively: bundle, configurable product, downloadable, grouped product and review.
+The module now requires and sequences the configurable product and review modules, whose classes it uses.
 
 ## Consequences
 
