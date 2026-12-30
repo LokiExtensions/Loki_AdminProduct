@@ -47,7 +47,7 @@ Security/payload follow-up gates: stale or malicious hidden association values m
 | Configurable | same: generating-configurable-variations, editing-configurable-associations | Variation wizard, attributes/options, child creation/association and storefront selection |
 | Bundle | same: managing-bundle-options | Options/selections, quantity flags, dynamic/fixed modes, shipping and invalid rows |
 | Grouped | same: managing-grouped-products | Creation from the type menu, association, quantities, ordering and removal verified in `product-grouped.spec.ts` (1 passed) and `FormTest`. Still open: child preservation check, ordering in the browser |
-| Downloadable | same: managing-downloadable-products | Links/samples, uploads/URLs, permissions, limits/prices and omitted file preservation |
+| Downloadable | same: managing-downloadable-products | Link and sample creation with uploads, price, download limit, change and removal verified in `product-downloadable.spec.ts` (1 passed). Still open: URL links (needs the domain allow-list), shareable and sort order, omitted file preservation |
 | No fallback | same: opening-any-supported-native-type | Render and complete all type workflows in Loki, including post-save |
 | Grid | `product-grid-and-security`: using-the-product-grid | Search/filter/sort/page/columns/bookmarks and type-specific entry points |
 | Mass actions | same: applying-mass-actions | Explicit/all-matching/excluded selections, native actions and partial failures |

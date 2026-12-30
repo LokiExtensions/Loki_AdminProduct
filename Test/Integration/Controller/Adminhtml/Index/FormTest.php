@@ -119,13 +119,28 @@ class FormTest extends AbstractBackendController
     }
 
     #[DbIsolation(true)]
+    #[DataFixture(ProductFixture::class, ['sku' => 'loki-form-download', 'type_id' => 'downloadable'], 'product')]
+    public function testDownloadableProductsGetTheirOwnEditor(): void
+    {
+        $product = DataFixtureStorageManager::getStorage()->get('product');
+        $this->dispatch($this->uri.'/id/'.$product->getId());
+
+        $this->assertSame(200, $this->getResponse()->getHttpResponseCode());
+        $body = html_entity_decode((string)$this->getResponse()->getBody());
+        $this->assertStringContainsString('x-data="LokiProductDownloadable"', $body);
+        $this->assertStringContainsString('downloadable_file/upload/type/links', str_replace('\\/', '/', $body));
+    }
+
+    #[DbIsolation(true)]
     #[DataFixture(ProductFixture::class, ['sku' => 'loki-form-plain'], 'product')]
     public function testSimpleProductsHaveNoGroupedEditor(): void
     {
         $product = DataFixtureStorageManager::getStorage()->get('product');
         $this->dispatch($this->uri.'/id/'.$product->getId());
 
-        $this->assertStringNotContainsString('data-fieldset="product_grouped"', (string)$this->getResponse()->getBody());
+        $body = (string)$this->getResponse()->getBody();
+        $this->assertStringNotContainsString('data-fieldset="product_grouped"', $body);
+        $this->assertStringNotContainsString('x-data="LokiProductDownloadable"', $body);
     }
 
     public function testMissingProductRedirectsToTheGrid(): void

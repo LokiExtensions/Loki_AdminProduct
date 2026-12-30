@@ -265,6 +265,32 @@ switch ($input['action']) {
         ];
         break;
 
+    case 'downloadable':
+        $sku = (string)$input['sku'];
+        if (!str_starts_with($sku, $marker . '-')) {
+            throw new RuntimeException('Refusing to read a product outside this fixture.');
+        }
+        $product = $productRepository->get($sku, false, 0, true);
+        $extension = $product->getExtensionAttributes();
+        $result = [
+            'type' => $product->getTypeId(),
+            'links' => array_map(static fn ($link): array => [
+                'title' => (string)$link->getTitle(),
+                'price' => (float)$link->getPrice(),
+                'downloads' => (int)$link->getNumberOfDownloads(),
+                'linkType' => (string)$link->getLinkType(),
+                'sampleType' => (string)$link->getSampleType(),
+                'hasFile' => str_contains((string)$link->getLinkFile(), $marker),
+                'hasSampleFile' => str_contains((string)$link->getSampleFile(), $marker),
+            ], $extension->getDownloadableProductLinks() ?? []),
+            'samples' => array_map(static fn ($sample): array => [
+                'title' => (string)$sample->getTitle(),
+                'type' => (string)$sample->getSampleType(),
+                'hasFile' => str_contains((string)$sample->getSampleFile(), $marker),
+            ], $extension->getDownloadableProductSamples() ?? []),
+        ];
+        break;
+
     case 'link':
         $product = $ownedProduct((int)$input['id']);
         $target = $ownedProduct((int)$input['targetId']);
@@ -371,17 +397,41 @@ switch ($input['action']) {
                     return;
                 }
                 $files = array_map(
-                    static fn ($entry): string => (string)$entry->getFile(),
+                    static fn ($entry): string => 'catalog/product' . $entry->getFile(),
                     $product->getMediaGalleryEntries() ?? []
                 );
+                if ($product->getTypeId() === 'downloadable') {
+                    $extension = $productRepository->get($product->getSku(), false, 0, true)->getExtensionAttributes();
+                    foreach ($extension->getDownloadableProductLinks() ?? [] as $link) {
+                        $files[] = 'downloadable/files/links' . $link->getLinkFile();
+                        $files[] = 'downloadable/files/link_samples' . $link->getSampleFile();
+                    }
+                    foreach ($extension->getDownloadableProductSamples() ?? [] as $sample) {
+                        $files[] = 'downloadable/files/samples' . $sample->getSampleFile();
+                    }
+                }
                 $productRepository->delete($product);
                 $media = $om->get(\Magento\Framework\Filesystem::class)
                     ->getDirectoryWrite(\Magento\Framework\App\Filesystem\DirectoryList::MEDIA);
                 foreach ($files as $file) {
-                    $media->delete('catalog/product' . $file);
+                    if (str_contains($file, '.') && $media->isFile($file)) {
+                        $media->delete($file);
+                    }
                 }
             });
         }
+        $attempt('Delete temporary downloadable files', function () use ($om, $marker): void {
+            $media = $om->get(\Magento\Framework\Filesystem::class)
+                ->getDirectoryWrite(\Magento\Framework\App\Filesystem\DirectoryList::MEDIA);
+            if (!$media->isDirectory('downloadable/tmp')) {
+                return;
+            }
+            foreach ($media->readRecursively('downloadable/tmp') as $path) {
+                if (str_contains(basename($path), $marker) && $media->isFile($path)) {
+                    $media->delete($path);
+                }
+            }
+        });
         $categories = [];
         $attempt('Discover categories', function () use (&$categories, $om, $marker): void {
             $collection = $om->create(\Magento\Catalog\Model\ResourceModel\Category\Collection::class);

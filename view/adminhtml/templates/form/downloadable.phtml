@@ -1,0 +1,299 @@
+<?php
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @version 0.1.0 */
+/** @var Escaper $escaper */
+/** @var Template $block */
+$uploadUrl = static fn (string $type): string => $block->getUrl('adminhtml/downloadable_file/upload', ['type' => $type]);
+?>
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('LokiProductDownloadable', () => ({
+            open: true,
+            uploadUrls: {},
+            error: '',
+            init() {
+                this.uploadUrls = JSON.parse(this.$el.dataset.uploadUrls);
+                const downloadable = this.uiExtraData.downloadable;
+                if (!downloadable || Array.isArray(downloadable)) {
+                    this.uiExtraData.downloadable = {link: [], sample: []};
+                }
+                ['link', 'sample'].forEach(kind => {
+                    if (!Array.isArray(this.uiExtraData.downloadable[kind])) {
+                        this.uiExtraData.downloadable[kind] = [];
+                    }
+                });
+                const product = this.uiExtraData.product ?? (this.uiExtraData.product = {});
+                product.links_title = product.links_title ?? '';
+                product.samples_title = product.samples_title ?? '';
+                product.links_purchased_separately = product.links_purchased_separately ?? '0';
+            },
+            get product() {
+                return this.uiExtraData.product;
+            },
+            get links() {
+                return this.uiExtraData.downloadable.link;
+            },
+            get samples() {
+                return this.uiExtraData.downloadable.sample;
+            },
+            visible(items) {
+                return items.map((item, index) => index).filter(index => !items[index].is_delete);
+            },
+            addLink() {
+                this.links.push({
+                    link_id: '0',
+                    title: '',
+                    price: '0',
+                    number_of_downloads: '0',
+                    is_unlimited: '1',
+                    is_shareable: '2',
+                    type: 'file',
+                    link_url: '',
+                    file: [],
+                    sample: {type: '', url: '', file: []},
+                    sort_order: String(this.links.length + 1),
+                });
+            },
+            addSample() {
+                this.samples.push({
+                    sample_id: '0',
+                    title: '',
+                    type: 'file',
+                    sample_url: '',
+                    file: [],
+                    sort_order: String(this.samples.length + 1),
+                });
+            },
+            removeRow(items, index) {
+                const row = items[index];
+                if (Number(row.link_id || row.sample_id) > 0) {
+                    row.is_delete = '1';
+                    return;
+                }
+
+                items.splice(index, 1);
+            },
+            async upload(event, type, target, key) {
+                this.error = '';
+                const file = event.target.files[0];
+                if (!file) {
+                    return;
+                }
+
+                const body = new FormData();
+                body.append(type, file);
+                body.append('form_key', window.FORM_KEY || '');
+                try {
+                    const response = await fetch(this.uploadUrls[type], {
+                        method: 'POST',
+                        body,
+                        headers: {'X-Requested-With': 'XMLHttpRequest'},
+                    });
+                    const result = await response.json();
+                    if (result.error || !result.file) {
+                        throw new Error(result.error || '<?= $escaper->escapeJs(__('The file could not be uploaded.')) ?>');
+                    }
+
+                    target[key] = [{file: result.file, name: result.name, size: result.size, status: 'new'}];
+                } catch (error) {
+                    this.error = file.name + ': ' + error.message;
+                }
+
+                event.target.value = '';
+            },
+            fileName(files) {
+                return Array.isArray(files) && files[0] ? files[0].name : '';
+            },
+            setUnlimited(link, unlimited) {
+                link.is_unlimited = unlimited ? '1' : '0';
+                if (unlimited) {
+                    link.number_of_downloads = '0';
+                }
+            },
+        }));
+    });
+</script>
+<div class="<?= $escaper->escapeHtml($css('admin__collapsible-block-wrapper', 'downloadable')) ?>"
+     data-fieldset="product_downloadable"
+     x-data="LokiProductDownloadable"
+     data-upload-urls="<?= $escaper->escapeHtmlAttr(json_encode([
+         'links' => $uploadUrl('links'),
+         'link_samples' => $uploadUrl('link_samples'),
+         'samples' => $uploadUrl('samples'),
+     ], JSON_THROW_ON_ERROR)) ?>">
+    <div class="<?= $escaper->escapeHtml($css('fieldset-wrapper-title', 'downloadable')) ?>"
+         tabindex="0" role="button" :aria-expanded="open"
+         @click="open = !open" @keydown.enter.prevent="open = !open">
+        <strong class="<?= $escaper->escapeHtml($css('admin__collapsible-title', 'downloadable')) ?>">
+            <span><?= $escaper->escapeHtml(__('Downloadable Information')) ?></span>
+        </strong>
+    </div>
+    <div class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', 'downloadable')) ?>" x-show="open">
+        <fieldset class="<?= $escaper->escapeHtml($css('admin__fieldset', 'downloadable')) ?>">
+            <div role="alert" class="<?= $escaper->escapeHtml($css('message message-error error', 'downloadable')) ?>"
+                 data-role="downloadable-error" x-show="error" x-text="error"></div>
+
+            <h3><?= $escaper->escapeHtml(__('Links')) ?></h3>
+            <label>
+                <span><?= $escaper->escapeHtml(__('Title')) ?></span>
+                <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'downloadable')) ?>"
+                       type="text" data-role="links-title" x-model="product.links_title">
+            </label>
+            <label>
+                <input type="checkbox" data-role="links-purchased-separately"
+                       :checked="String(product.links_purchased_separately) === '1'"
+                       @change="product.links_purchased_separately = $event.target.checked ? '1' : '0'">
+                <span><?= $escaper->escapeHtml(__('Links can be purchased separately')) ?></span>
+            </label>
+            <template x-for="index in visible(links)" :key="index">
+                <div data-role="downloadable-link">
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Title')) ?></span>
+                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'downloadable')) ?>"
+                               type="text" data-role="link-title" x-model="links[index].title">
+                    </label>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Price')) ?></span>
+                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'downloadable')) ?>"
+                               type="number" min="0" step="any" data-role="link-price" x-model="links[index].price">
+                    </label>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Max. Downloads')) ?></span>
+                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'downloadable')) ?>"
+                               type="number" min="0" data-role="link-downloads"
+                               :disabled="links[index].is_unlimited === '1'"
+                               x-model="links[index].number_of_downloads">
+                    </label>
+                    <label>
+                        <input type="checkbox" data-role="link-unlimited"
+                               :checked="links[index].is_unlimited === '1'"
+                               @change="setUnlimited(links[index], $event.target.checked)">
+                        <span><?= $escaper->escapeHtml(__('Unlimited')) ?></span>
+                    </label>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Shareable')) ?></span>
+                        <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'downloadable')) ?>"
+                                data-role="link-shareable" x-model="links[index].is_shareable">
+                            <option value="2"><?= $escaper->escapeHtml(__('Use config')) ?></option>
+                            <option value="1"><?= $escaper->escapeHtml(__('Yes')) ?></option>
+                            <option value="0"><?= $escaper->escapeHtml(__('No')) ?></option>
+                        </select>
+                    </label>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('File type')) ?></span>
+                        <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'downloadable')) ?>"
+                                data-role="link-type" x-model="links[index].type">
+                            <option value="file"><?= $escaper->escapeHtml(__('Upload File')) ?></option>
+                            <option value="url"><?= $escaper->escapeHtml(__('URL')) ?></option>
+                        </select>
+                    </label>
+                    <template x-if="links[index].type === 'file'">
+                        <label>
+                            <span><?= $escaper->escapeHtml(__('File')) ?>: <strong x-text="fileName(links[index].file)" data-role="link-file-name"></strong></span>
+                            <input type="file" data-role="link-file"
+                                   @change="upload($event, 'links', links[index], 'file')">
+                        </label>
+                    </template>
+                    <template x-if="links[index].type === 'url'">
+                        <label>
+                            <span><?= $escaper->escapeHtml(__('URL')) ?></span>
+                            <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'downloadable')) ?>"
+                                   type="url" data-role="link-url" x-model="links[index].link_url">
+                        </label>
+                    </template>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Sample type')) ?></span>
+                        <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'downloadable')) ?>"
+                                data-role="link-sample-type" x-model="links[index].sample.type">
+                            <option value=""><?= $escaper->escapeHtml(__('None')) ?></option>
+                            <option value="file"><?= $escaper->escapeHtml(__('Upload File')) ?></option>
+                            <option value="url"><?= $escaper->escapeHtml(__('URL')) ?></option>
+                        </select>
+                    </label>
+                    <template x-if="links[index].sample.type === 'file'">
+                        <label>
+                            <span><?= $escaper->escapeHtml(__('Sample file')) ?>: <strong x-text="fileName(links[index].sample.file)" data-role="link-sample-file-name"></strong></span>
+                            <input type="file" data-role="link-sample-file"
+                                   @change="upload($event, 'link_samples', links[index].sample, 'file')">
+                        </label>
+                    </template>
+                    <template x-if="links[index].sample.type === 'url'">
+                        <label>
+                            <span><?= $escaper->escapeHtml(__('Sample URL')) ?></span>
+                            <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'downloadable')) ?>"
+                                   type="url" data-role="link-sample-url" x-model="links[index].sample.url">
+                        </label>
+                    </template>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Sort Order')) ?></span>
+                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'downloadable')) ?>"
+                               type="number" min="0" data-role="link-sort" x-model="links[index].sort_order">
+                    </label>
+                    <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'downloadable')) ?>"
+                            data-action="remove-link-row" @click="removeRow(links, index)">
+                        <?= $escaper->escapeHtml(__('Delete')) ?>
+                    </button>
+                </div>
+            </template>
+            <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'downloadable')) ?>"
+                    data-action="add-downloadable-link" @click="addLink">
+                <?= $escaper->escapeHtml(__('Add Link')) ?>
+            </button>
+
+            <h3><?= $escaper->escapeHtml(__('Samples')) ?></h3>
+            <label>
+                <span><?= $escaper->escapeHtml(__('Title')) ?></span>
+                <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'downloadable')) ?>"
+                       type="text" data-role="samples-title" x-model="product.samples_title">
+            </label>
+            <template x-for="index in visible(samples)" :key="index">
+                <div data-role="downloadable-sample">
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Title')) ?></span>
+                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'downloadable')) ?>"
+                               type="text" data-role="sample-title" x-model="samples[index].title">
+                    </label>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('File type')) ?></span>
+                        <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'downloadable')) ?>"
+                                data-role="sample-type" x-model="samples[index].type">
+                            <option value="file"><?= $escaper->escapeHtml(__('Upload File')) ?></option>
+                            <option value="url"><?= $escaper->escapeHtml(__('URL')) ?></option>
+                        </select>
+                    </label>
+                    <template x-if="samples[index].type === 'file'">
+                        <label>
+                            <span><?= $escaper->escapeHtml(__('File')) ?>: <strong x-text="fileName(samples[index].file)" data-role="sample-file-name"></strong></span>
+                            <input type="file" data-role="sample-file"
+                                   @change="upload($event, 'samples', samples[index], 'file')">
+                        </label>
+                    </template>
+                    <template x-if="samples[index].type === 'url'">
+                        <label>
+                            <span><?= $escaper->escapeHtml(__('URL')) ?></span>
+                            <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'downloadable')) ?>"
+                                   type="url" data-role="sample-url" x-model="samples[index].sample_url">
+                        </label>
+                    </template>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Sort Order')) ?></span>
+                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'downloadable')) ?>"
+                               type="number" min="0" data-role="sample-sort" x-model="samples[index].sort_order">
+                    </label>
+                    <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'downloadable')) ?>"
+                            data-action="remove-sample-row" @click="removeRow(samples, index)">
+                        <?= $escaper->escapeHtml(__('Delete')) ?>
+                    </button>
+                </div>
+            </template>
+            <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'downloadable')) ?>"
+                    data-action="add-downloadable-sample" @click="addSample">
+                <?= $escaper->escapeHtml(__('Add Sample')) ?>
+            </button>
+        </fieldset>
+    </div>
+</div>
