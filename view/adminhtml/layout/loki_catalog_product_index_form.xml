@@ -42,6 +42,7 @@
             <block name="loki-admin.product.media" template="Loki_AdminProduct::form/media.phtml"/>
             <block name="loki-admin.product.tier-prices" template="Loki_AdminProduct::form/tier_prices.phtml"/>
             <block name="loki-admin.product.custom-options" template="Loki_AdminProduct::form/custom_options.phtml"/>
+            <block name="loki-admin.product.links" template="Loki_AdminProduct::form/product_links.phtml"/>
         </referenceBlock>
     </body>
 </page>

@@ -245,6 +245,29 @@ switch ($input['action']) {
         $productRepository->save($product);
         break;
 
+    case 'link':
+        $product = $ownedProduct((int)$input['id']);
+        $target = $ownedProduct((int)$input['targetId']);
+        $links = $product->getProductLinks() ?? [];
+        $links[] = $om->create(\Magento\Catalog\Api\Data\ProductLinkInterfaceFactory::class)->create()
+            ->setSku($product->getSku())
+            ->setLinkedProductSku($target->getSku())
+            ->setLinkType((string)$input['type'])
+            ->setPosition(count($links) + 1);
+        $product->setProductLinks($links);
+        $productRepository->save($product);
+        break;
+
+    case 'links':
+        $product = $productRepository->get($ownedProduct((int)$input['id'])->getSku(), false, 0, true);
+        $result = ['related' => [], 'upsell' => [], 'crosssell' => []];
+        $links = $product->getProductLinks() ?? [];
+        usort($links, static fn ($a, $b): int => (int)$a->getPosition() <=> (int)$b->getPosition());
+        foreach ($links as $link) {
+            $result[$link->getLinkType()][] = (string)$link->getLinkedProductSku();
+        }
+        break;
+
     case 'optionrows':
         $product = $productRepository->getById((int)$input['id'], false, 0, true);
         $ownedProduct((int)$input['id']);

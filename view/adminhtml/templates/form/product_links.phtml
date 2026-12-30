@@ -1,0 +1,176 @@
+<?php
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\Serialize\Serializer\Json;
+use Magento\Framework\View\Element\Template;
+
+/** @version 0.1.0 */
+/** @var Escaper $escaper */
+/** @var Template $block */
+$json = new Json();
+$types = [
+    'related' => (string)__('Related Products'),
+    'upsell' => (string)__('Up-Sell Products'),
+    'crosssell' => (string)__('Cross-Sell Products'),
+];
+?>
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('LokiProductLinks', () => ({
+            open: false,
+            types: {},
+            searchUrl: '',
+            searches: {},
+            init() {
+                this.types = JSON.parse(this.$el.dataset.types);
+                this.searchUrl = this.$el.dataset.searchUrl;
+                if (!this.uiExtraData.links || Array.isArray(this.uiExtraData.links)) {
+                    this.uiExtraData.links = {};
+                }
+                Object.keys(this.types).forEach(type => {
+                    if (!Array.isArray(this.uiExtraData.links[type])) {
+                        this.uiExtraData.links[type] = [];
+                    }
+                    this.searches[type] = {query: '', results: [], message: ''};
+                });
+            },
+            rows(type) {
+                return this.uiExtraData.links[type]
+                    .slice()
+                    .sort((a, b) => Number(a.position) - Number(b.position));
+            },
+            isLinked(type, id) {
+                return this.uiExtraData.links[type].some(row => String(row.id) === String(id));
+            },
+            async search(type) {
+                const search = this.searches[type];
+                search.message = '';
+                if (search.query.trim().length < 2) {
+                    search.results = [];
+                    return;
+                }
+
+                const params = new URLSearchParams({
+                    q: search.query.trim(),
+                    exclude: this.uiExtraData.product?.current_product_id || '',
+                });
+                try {
+                    const response = await fetch(this.searchUrl + '?' + params, {
+                        headers: {'X-Requested-With': 'XMLHttpRequest'},
+                    });
+                    search.results = await response.json();
+                    if (search.results.length === 0) {
+                        search.message = '<?= $escaper->escapeJs(__('No products found.')) ?>';
+                    }
+                } catch (error) {
+                    search.results = [];
+                    search.message = String(error);
+                }
+            },
+            add(type, product) {
+                if (this.isLinked(type, product.id)) {
+                    return;
+                }
+
+                const positions = this.uiExtraData.links[type].map(row => Number(row.position) || 0);
+                this.uiExtraData.links[type].push({
+                    id: product.id,
+                    name: product.name,
+                    sku: product.sku,
+                    position: String(Math.max(0, ...positions) + 1),
+                });
+            },
+            remove(type, id) {
+                this.uiExtraData.links[type] = this.uiExtraData.links[type]
+                    .filter(row => String(row.id) !== String(id));
+            },
+            move(type, id, step) {
+                const ordered = this.rows(type);
+                const index = ordered.findIndex(row => String(row.id) === String(id));
+                const target = index + step;
+                if (target < 0 || target >= ordered.length) {
+                    return;
+                }
+
+                ordered.splice(target, 0, ordered.splice(index, 1)[0]);
+                ordered.forEach((row, position) => {
+                    this.uiExtraData.links[type].find(item => String(item.id) === String(row.id)).position =
+                        String(position + 1);
+                });
+            },
+        }));
+    });
+</script>
+<div class="<?= $escaper->escapeHtml($css('admin__collapsible-block-wrapper', 'product-links')) ?>"
+     data-fieldset="product_links"
+     x-data="LokiProductLinks"
+     data-types="<?= $escaper->escapeHtmlAttr($json->serialize($types)) ?>"
+     data-search-url="<?= $escaper->escapeHtmlAttr($block->getUrl('loki_catalog_product/link/search')) ?>">
+    <div class="<?= $escaper->escapeHtml($css('fieldset-wrapper-title', 'product-links')) ?>"
+         tabindex="0"
+         role="button"
+         :aria-expanded="open"
+         @click="open = !open"
+         @keydown.enter.prevent="open = !open">
+        <strong class="<?= $escaper->escapeHtml($css('admin__collapsible-title', 'product-links')) ?>">
+            <span><?= $escaper->escapeHtml(__('Related Products, Up-Sells, and Cross-Sells')) ?></span>
+        </strong>
+    </div>
+    <div class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', 'product-links')) ?>" x-show="open">
+        <fieldset class="<?= $escaper->escapeHtml($css('admin__fieldset', 'product-links')) ?>">
+            <template x-for="(label, type) in types" :key="type">
+                <div :data-link-type="type" data-role="link-type">
+                    <h3 x-text="label"></h3>
+                    <ul data-role="linked-products">
+                        <template x-for="row in rows(type)" :key="row.id">
+                            <li data-role="linked-product" :data-sku="row.sku">
+                                <span x-text="row.name"></span>
+                                (<span x-text="row.sku"></span>)
+                                <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-links')) ?>"
+                                        data-action="move-link-up" @click="move(type, row.id, -1)">
+                                    <?= $escaper->escapeHtml(__('Move Up')) ?>
+                                </button>
+                                <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-links')) ?>"
+                                        data-action="move-link-down" @click="move(type, row.id, 1)">
+                                    <?= $escaper->escapeHtml(__('Move Down')) ?>
+                                </button>
+                                <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-links')) ?>"
+                                        data-action="remove-link" @click="remove(type, row.id)">
+                                    <?= $escaper->escapeHtml(__('Remove')) ?>
+                                </button>
+                            </li>
+                        </template>
+                    </ul>
+                    <div class="<?= $escaper->escapeHtml($css('admin__field', 'product-links')) ?>">
+                        <label class="<?= $escaper->escapeHtml($css('admin__field-label', 'product-links')) ?>" :for="'link-search-' + type">
+                            <span><?= $escaper->escapeHtml(__('Search by name or SKU')) ?></span>
+                        </label>
+                        <div class="<?= $escaper->escapeHtml($css('admin__field-control', 'product-links')) ?>">
+                            <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'product-links')) ?>"
+                                   type="search" :id="'link-search-' + type" data-role="link-search"
+                                   x-model="searches[type].query"
+                                   @input.debounce.300ms="search(type)"
+                                   @keydown.enter.prevent="search(type)">
+                            <p role="status" aria-live="polite" x-text="searches[type].message"></p>
+                            <ul data-role="link-results">
+                                <template x-for="product in searches[type].results" :key="product.id">
+                                    <li data-role="link-result" :data-sku="product.sku">
+                                        <span x-text="product.name"></span>
+                                        (<span x-text="product.sku"></span>)
+                                        <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-links')) ?>"
+                                                data-action="add-link"
+                                                :disabled="isLinked(type, product.id)"
+                                                @click="add(type, product)">
+                                            <?= $escaper->escapeHtml(__('Add')) ?>
+                                        </button>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </fieldset>
+    </div>
+</div>

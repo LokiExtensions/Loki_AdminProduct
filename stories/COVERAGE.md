@@ -41,7 +41,7 @@ Security/payload follow-up gates: stale or malicious hidden association values m
 | Content/SEO | same: editing-content-and-seo | Editor round-trip, scope, URL key conflicts/redirects and safe output |
 | Design | same: editing-design-and-scheduling | Native OSS layout/design/date settings and validation; no Commerce staging |
 | Options | same: managing-customizable-options | Text, drop-down values, required flag, price, ordering and deletion verified in `product-custom-options.spec.ts` (3 passed). Still open: file, date and time options in the browser, per-store titles, validation of invalid input |
-| Links | same: managing-product-links | Related/upsell/cross-sell, selection/order/removal and stale product handling |
+| Links | same: managing-product-links | Search, add, order and removal of related, up-sell and cross-sell verified in `SearchTest` and `product-links.spec.ts` (3 passed). Still open: stale product handling, linked-product filters |
 | Reviews | same: managing-product-reviews | Native review listing/actions plus independent review ACL |
 | Simple/virtual | `product-types`: editing-simple-and-virtual-products | Create/edit/reopen and relevant stock/weight/option rules |
 | Configurable | same: generating-configurable-variations, editing-configurable-associations | Variation wizard, attributes/options, child creation/association and storefront selection |

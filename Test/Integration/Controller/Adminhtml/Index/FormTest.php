@@ -51,6 +51,8 @@ class FormTest extends AbstractBackendController
         $this->assertStringContainsString('x-data="LokiProductMedia"', $body);
         $this->assertStringContainsString('x-data="LokiProductTierPrices"', $body);
         $this->assertStringContainsString('x-data="LokiProductCustomOptions"', $body);
+        $this->assertStringContainsString('x-data="LokiProductLinks"', $body);
+        $this->assertStringContainsString('loki_catalog_product/link/search', str_replace('\\/', '/', $body));
         $this->assertStringContainsString('"value":"drop_down"', $body);
         $this->assertStringContainsString('"value":"32000","label":"ALL GROUPS"', $body);
         $this->assertStringContainsString('"value":"0","label":"All Websites"', $body);
