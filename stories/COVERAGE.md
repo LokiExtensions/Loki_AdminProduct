@@ -35,7 +35,7 @@ Security/payload follow-up gates: stale or malicious hidden association values m
 | Media | same: managing-media | Upload, alt text, roles, reorder, hide, delete and rejected upload verified in `product-media.spec.ts` (4 passed). Still open: native video, use-default for roles per store view |
 | Type/attribute set | same: creating-a-product, changing-an-attribute-set-or-product-type | Every allowed native transition and negative cases, custom/required attributes |
 | Prices | same: managing-prices | Price/cost/tax/special dates across configured price scope |
-| Tier prices | same: managing-tier-prices | Add/edit/delete nested rows, fixed/percent mode, groups/websites, invalid/duplicate rows |
+| Tier prices | same: managing-tier-prices | Add, edit, delete, fixed and percentage verified in `product-tier-prices.spec.ts` (3 passed). Still open: invalid and duplicate rows, multiple websites and groups |
 | MSI/inventory | same: managing-inventory | Multiple source items, assignments, quantities/status, advanced inventory and resulting salability |
 | Websites | same: changing-website-assignments | Multiple websites, assignment removal and website-scoped preservation |
 | Content/SEO | same: editing-content-and-seo | Editor round-trip, scope, URL key conflicts/redirects and safe output |

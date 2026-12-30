@@ -215,6 +215,21 @@ switch ($input['action']) {
         $productRepository->save($product);
         break;
 
+    case 'tierrows':
+        $product = $ownedProduct((int)$input['id']);
+        $result = array_map(
+            fn (array $tier): array => [
+                'qty' => (int)$tier['price_qty'],
+                'price' => isset($tier['percentage_value']) && $tier['percentage_value'] !== null
+                    ? null : number_format((float)$tier['price'], 2, '.', ''),
+                'percentage' => isset($tier['percentage_value']) && $tier['percentage_value'] !== null
+                    ? (float)$tier['percentage_value'] : null,
+            ],
+            $product->getData('tier_price') ?? []
+        );
+        usort($result, static fn (array $a, array $b): int => $a['qty'] <=> $b['qty']);
+        break;
+
     case 'tiers':
         $product = $ownedProduct((int)$input['id']);
         $result = array_map(

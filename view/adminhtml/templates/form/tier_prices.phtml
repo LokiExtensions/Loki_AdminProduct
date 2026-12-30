@@ -1,0 +1,171 @@
+<?php
+declare(strict_types=1);
+
+use Loki\AdminProduct\ViewModel\TierPrices;
+use Loki\Components\Factory\ViewModelFactory;
+use Magento\Framework\Escaper;
+use Magento\Framework\Serialize\Serializer\Json;
+use Magento\Framework\View\Element\Template;
+
+/** @version 0.1.0 */
+/** @var Escaper $escaper */
+/** @var Template $block */
+/** @var ViewModelFactory $viewModelFactory */
+/** @var TierPrices $viewModel */
+$viewModel = $viewModelFactory->get(TierPrices::class);
+$json = new Json();
+?>
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('LokiProductTierPrices', () => ({
+            open: false,
+            groups: [],
+            websites: [],
+            init() {
+                this.groups = JSON.parse(this.$el.dataset.groups);
+                this.websites = JSON.parse(this.$el.dataset.websites);
+                const product = this.uiExtraData.product ?? (this.uiExtraData.product = {});
+                if (!Array.isArray(product.tier_price)) {
+                    product.tier_price = [];
+                }
+            },
+            get prices() {
+                return this.uiExtraData.product.tier_price;
+            },
+            indexes() {
+                return this.prices
+                    .map((price, index) => index)
+                    .filter(index => !this.prices[index].delete);
+            },
+            add() {
+                this.prices.push({
+                    website_id: this.websites[0].value,
+                    cust_group: this.groups[0].value,
+                    price_qty: '1',
+                    price: '',
+                    percentage_value: '',
+                    value_type: 'fixed',
+                });
+                this.open = true;
+            },
+            remove(index) {
+                if (this.prices[index].price_id) {
+                    this.prices[index].delete = '1';
+                    return;
+                }
+
+                this.prices.splice(index, 1);
+            },
+            setValueType(index, valueType) {
+                this.prices[index].value_type = valueType;
+                if (valueType === 'percent') {
+                    this.prices[index].price = '';
+                } else {
+                    this.prices[index].percentage_value = '';
+                }
+            },
+            valueType(index) {
+                return this.prices[index].value_type
+                    || (this.prices[index].percentage_value ? 'percent' : 'fixed');
+            },
+        }));
+    });
+</script>
+<div class="<?= $escaper->escapeHtml($css('admin__collapsible-block-wrapper', 'tier-prices')) ?>"
+     data-fieldset="product_tier_prices"
+     x-data="LokiProductTierPrices"
+     data-groups="<?= $escaper->escapeHtmlAttr($json->serialize($viewModel->getCustomerGroups())) ?>"
+     data-websites="<?= $escaper->escapeHtmlAttr($json->serialize($viewModel->getWebsites())) ?>">
+    <div class="<?= $escaper->escapeHtml($css('fieldset-wrapper-title', 'tier-prices')) ?>"
+         tabindex="0"
+         role="button"
+         :aria-expanded="open"
+         @click="open = !open"
+         @keydown.enter.prevent="open = !open">
+        <strong class="<?= $escaper->escapeHtml($css('admin__collapsible-title', 'tier-prices')) ?>">
+            <span><?= $escaper->escapeHtml(__('Customer Group Price')) ?></span>
+        </strong>
+    </div>
+    <div class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', 'tier-prices')) ?>" x-show="open">
+        <fieldset class="<?= $escaper->escapeHtml($css('admin__fieldset', 'tier-prices')) ?>">
+            <table class="<?= $escaper->escapeHtml($css('admin__dynamic-rows data-grid', 'tier-prices')) ?>" data-role="tier-prices">
+                <thead>
+                    <tr>
+                        <th class="<?= $escaper->escapeHtml($css('data-grid-th', 'tier-prices')) ?>"><?= $escaper->escapeHtml(__('Website')) ?></th>
+                        <th class="<?= $escaper->escapeHtml($css('data-grid-th', 'tier-prices')) ?>"><?= $escaper->escapeHtml(__('Customer Group')) ?></th>
+                        <th class="<?= $escaper->escapeHtml($css('data-grid-th', 'tier-prices')) ?>"><?= $escaper->escapeHtml(__('Quantity')) ?></th>
+                        <th class="<?= $escaper->escapeHtml($css('data-grid-th', 'tier-prices')) ?>"><?= $escaper->escapeHtml(__('Price Type')) ?></th>
+                        <th class="<?= $escaper->escapeHtml($css('data-grid-th', 'tier-prices')) ?>"><?= $escaper->escapeHtml(__('Price')) ?></th>
+                        <th class="<?= $escaper->escapeHtml($css('data-grid-th', 'tier-prices')) ?>"><?= $escaper->escapeHtml(__('Action')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="index in indexes()" :key="index">
+                        <tr data-role="tier-price-row">
+                            <td>
+                                <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'tier-prices')) ?>"
+                                        aria-label="<?= $escaper->escapeHtml(__('Website')) ?>"
+                                        data-role="website" x-model="prices[index].website_id">
+                                    <template x-for="website in websites" :key="website.value">
+                                        <option :value="website.value" x-text="website.label"
+                                                :selected="String(prices[index].website_id) === website.value"></option>
+                                    </template>
+                                </select>
+                            </td>
+                            <td>
+                                <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'tier-prices')) ?>"
+                                        aria-label="<?= $escaper->escapeHtml(__('Customer Group')) ?>"
+                                        data-role="group" x-model="prices[index].cust_group">
+                                    <template x-for="group in groups" :key="group.value">
+                                        <option :value="group.value" x-text="group.label"
+                                                :selected="String(prices[index].cust_group) === group.value"></option>
+                                    </template>
+                                </select>
+                            </td>
+                            <td>
+                                <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'tier-prices')) ?>"
+                                       type="number" min="0" step="any"
+                                       aria-label="<?= $escaper->escapeHtml(__('Quantity')) ?>"
+                                       data-role="qty" x-model="prices[index].price_qty">
+                            </td>
+                            <td>
+                                <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'tier-prices')) ?>"
+                                        aria-label="<?= $escaper->escapeHtml(__('Price Type')) ?>"
+                                        data-role="value-type"
+                                        :value="valueType(index)"
+                                        @change="setValueType(index, $event.target.value)">
+                                    <option value="fixed" :selected="valueType(index) === 'fixed'"><?= $escaper->escapeHtml(__('Fixed')) ?></option>
+                                    <option value="percent" :selected="valueType(index) === 'percent'"><?= $escaper->escapeHtml(__('Discount')) ?></option>
+                                </select>
+                            </td>
+                            <td>
+                                <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'tier-prices')) ?>"
+                                       type="number" min="0" step="any"
+                                       aria-label="<?= $escaper->escapeHtml(__('Price')) ?>"
+                                       data-role="price"
+                                       x-show="valueType(index) !== 'percent'"
+                                       x-model="prices[index].price">
+                                <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'tier-prices')) ?>"
+                                       type="number" min="0" max="100" step="any"
+                                       aria-label="<?= $escaper->escapeHtml(__('Discount Percentage')) ?>"
+                                       data-role="percentage"
+                                       x-show="valueType(index) === 'percent'"
+                                       x-model="prices[index].percentage_value">
+                            </td>
+                            <td>
+                                <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'tier-prices')) ?>"
+                                        data-action="remove-tier-price" @click="remove(index)">
+                                    <?= $escaper->escapeHtml(__('Delete')) ?>
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+            <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'tier-prices')) ?>"
+                    data-action="add-tier-price" @click="add">
+                <?= $escaper->escapeHtml(__('Add Price')) ?>
+            </button>
+        </fieldset>
+    </div>
+</div>
