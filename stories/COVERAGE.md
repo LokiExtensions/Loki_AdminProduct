@@ -31,7 +31,7 @@ Security/payload follow-up gates: stale or malicious hidden association values m
 | Explicit clear | same: clearing-an-association-explicitly | Execute category clear test and cover links/options/tier prices independently |
 | Validation/recovery | same: validation-fails, correcting-a-rejected-submission, a-save-request-fails | Server rejection with no partial writes; browser retains fields, nested rows and scope, corrects and retries |
 | Save actions | same: selecting-a-save-action, cancelling-or-deleting | Each native action, redirects, duplication identity and source preservation |
-| Categories | `product-catalog-fields`: managing-categories | Assign/unassign/create/search nested category; invalid input and ACL |
+| Categories | `product-catalog-fields`: managing-categories | Assign, unassign and show-as-selected verified in `product-categories.spec.ts` (3 passed). Still open: create a category from the form, search in the tree, category ACL |
 | Media | same: managing-media | Upload, reorder, roles, labels, scope, removal, invalid uploads; configured native video |
 | Type/attribute set | same: creating-a-product, changing-an-attribute-set-or-product-type | Every allowed native transition and negative cases, custom/required attributes |
 | Prices | same: managing-prices | Price/cost/tax/special dates across configured price scope |
