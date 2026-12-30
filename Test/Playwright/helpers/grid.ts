@@ -111,7 +111,7 @@ function zipTexts(headers: string[], cells: string[]): Record<string, string> {
     const texts: Record<string, string> = {};
     headers.forEach((header, index) => {
         const label = header.replace(/\s+/g, ' ').trim();
-        if (label === '' || label === 'Action' || label === 'Actions' || label === 'Options') {
+        if (label === '' || label === 'Action' || label === 'Actions' || label === 'Options' || label.startsWith('Select all records')) {
             return;
         }
         texts[label] = (cells[index] || '').replace(/\s+/g, ' ').trim();
