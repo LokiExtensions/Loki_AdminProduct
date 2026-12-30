@@ -215,6 +215,63 @@ switch ($input['action']) {
         $productRepository->save($product);
         break;
 
+    case 'option':
+        $product = $ownedProduct((int)$input['id']);
+        $options = $product->getOptions() ?? [];
+        $data = [
+            'title' => (string)$input['title'],
+            'type' => (string)$input['type'],
+            'is_require' => 1,
+            'sort_order' => count($options) + 1,
+            'sku' => '',
+        ];
+        if (isset($input['values'])) {
+            $data['values'] = array_map(
+                static fn (string $title, int $index): array => [
+                    'title' => $title, 'price' => $index + 1, 'price_type' => 'fixed', 'sku' => '',
+                    'sort_order' => $index + 1,
+                ],
+                $input['values'],
+                array_keys($input['values'])
+            );
+        } else {
+            $data += ['price' => (float)($input['price'] ?? 0), 'price_type' => 'fixed', 'max_characters' => 0];
+        }
+        $option = $om->create(\Magento\Catalog\Api\Data\ProductCustomOptionInterfaceFactory::class)
+            ->create(['data' => $data]);
+        $option->setProductSku($product->getSku());
+        $options[] = $option;
+        $product->setOptions($options);
+        $productRepository->save($product);
+        break;
+
+    case 'optionrows':
+        $product = $productRepository->getById((int)$input['id'], false, 0, true);
+        $ownedProduct((int)$input['id']);
+        $rows = [];
+        foreach ($product->getOptions() ?? [] as $option) {
+            $values = [];
+            foreach ($option->getValues() ?? [] as $value) {
+                $values[] = ['title' => (string)$value->getTitle(), 'price' => (float)$value->getPrice(),
+                    'sort' => (int)$value->getSortOrder()];
+            }
+            usort($values, static fn (array $a, array $b): int => $a['sort'] <=> $b['sort']);
+            $rows[] = [
+                'title' => (string)$option->getTitle(),
+                'type' => (string)$option->getType(),
+                'required' => (bool)$option->getIsRequire(),
+                'sort' => (int)$option->getSortOrder(),
+                'price' => $values ? null : (float)$option->getPrice(),
+                'values' => array_map(static fn (array $v): array => ['title' => $v['title'], 'price' => $v['price']], $values),
+            ];
+        }
+        usort($rows, static fn (array $a, array $b): int => $a['sort'] <=> $b['sort']);
+        $result = array_map(static function (array $row): array {
+            unset($row['sort']);
+            return $row;
+        }, $rows);
+        break;
+
     case 'tierrows':
         $product = $ownedProduct((int)$input['id']);
         $result = array_map(

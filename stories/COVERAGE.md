@@ -40,7 +40,7 @@ Security/payload follow-up gates: stale or malicious hidden association values m
 | Websites | same: changing-website-assignments | Multiple websites, assignment removal and website-scoped preservation |
 | Content/SEO | same: editing-content-and-seo | Editor round-trip, scope, URL key conflicts/redirects and safe output |
 | Design | same: editing-design-and-scheduling | Native OSS layout/design/date settings and validation; no Commerce staging |
-| Options | same: managing-customizable-options | Every native option type, nested values, price modes, ordering and validation |
+| Options | same: managing-customizable-options | Text, drop-down values, required flag, price, ordering and deletion verified in `product-custom-options.spec.ts` (3 passed). Still open: file, date and time options in the browser, per-store titles, validation of invalid input |
 | Links | same: managing-product-links | Related/upsell/cross-sell, selection/order/removal and stale product handling |
 | Reviews | same: managing-product-reviews | Native review listing/actions plus independent review ACL |
 | Simple/virtual | `product-types`: editing-simple-and-virtual-products | Create/edit/reopen and relevant stock/weight/option rules |

@@ -50,11 +50,13 @@ class FormTest extends AbstractBackendController
         $this->assertStringContainsString('data-field-code="product__category_ids"', $body);
         $this->assertStringContainsString('x-data="LokiProductMedia"', $body);
         $this->assertStringContainsString('x-data="LokiProductTierPrices"', $body);
+        $this->assertStringContainsString('x-data="LokiProductCustomOptions"', $body);
+        $this->assertStringContainsString('"value":"drop_down"', $body);
         $this->assertStringContainsString('"value":"32000","label":"ALL GROUPS"', $body);
         $this->assertStringContainsString('"value":"0","label":"All Websites"', $body);
         $this->assertStringContainsString('data-upload-url="', $body);
         $this->assertStringContainsString('catalog/product_gallery/upload', str_replace('\\/', '/', $body));
-        $this->assertStringNotContainsString('Customizable Options', $body);
+        $this->assertStringContainsString('Customizable Options', $body);
         $this->assertStringNotContainsString('data-name="product__price_qty"', $body);
     }
 

@@ -1,0 +1,295 @@
+<?php
+declare(strict_types=1);
+
+use Loki\AdminProduct\ViewModel\CustomOptions;
+use Loki\Components\Factory\ViewModelFactory;
+use Magento\Framework\Escaper;
+use Magento\Framework\Serialize\Serializer\Json;
+use Magento\Framework\View\Element\Template;
+
+/** @version 0.1.0 */
+/** @var Escaper $escaper */
+/** @var Template $block */
+/** @var ViewModelFactory $viewModelFactory */
+/** @var CustomOptions $viewModel */
+$viewModel = $viewModelFactory->get(CustomOptions::class);
+$json = new Json();
+?>
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('LokiProductCustomOptions', () => ({
+            open: false,
+            typeGroups: [],
+            valueTypes: [],
+            init() {
+                this.typeGroups = JSON.parse(this.$el.dataset.typeGroups);
+                this.valueTypes = JSON.parse(this.$el.dataset.valueTypes);
+                const product = this.uiExtraData.product ?? (this.uiExtraData.product = {});
+                if (!Array.isArray(product.options)) {
+                    product.options = [];
+                }
+                product.affect_product_custom_options = 1;
+            },
+            get options() {
+                return this.uiExtraData.product.options;
+            },
+            indexes() {
+                return this.options
+                    .map((option, index) => index)
+                    .filter(index => !this.options[index].is_delete)
+                    .sort((a, b) => Number(this.options[a].sort_order) - Number(this.options[b].sort_order));
+            },
+            hasValues(index) {
+                return this.valueTypes.includes(this.options[index].type);
+            },
+            valueIndexes(index) {
+                const values = this.options[index].values ?? [];
+                return values
+                    .map((value, valueIndex) => valueIndex)
+                    .filter(valueIndex => !values[valueIndex].is_delete)
+                    .sort((a, b) => Number(values[a].sort_order) - Number(values[b].sort_order));
+            },
+            isFile(index) {
+                return this.options[index].type === 'file';
+            },
+            isText(index) {
+                return ['field', 'area'].includes(this.options[index].type);
+            },
+            nextSortOrder(items) {
+                return String(Math.max(0, ...items.map(item => Number(item.sort_order) || 0)) + 1);
+            },
+            add() {
+                this.options.push({
+                    option_id: '',
+                    title: '',
+                    type: 'drop_down',
+                    is_require: '1',
+                    sort_order: this.nextSortOrder(this.options),
+                    sku: '',
+                    price: '',
+                    price_type: 'fixed',
+                    values: [],
+                });
+                this.open = true;
+            },
+            addValue(index) {
+                const option = this.options[index];
+                option.values = option.values ?? [];
+                option.values.push({
+                    title: '',
+                    price: '',
+                    price_type: 'fixed',
+                    sku: '',
+                    sort_order: this.nextSortOrder(option.values),
+                });
+            },
+            remove(index) {
+                if (this.options[index].option_id) {
+                    this.options[index].is_delete = '1';
+                    return;
+                }
+
+                this.options.splice(index, 1);
+            },
+            removeValue(index, valueIndex) {
+                const values = this.options[index].values;
+                if (values[valueIndex].option_type_id) {
+                    values[valueIndex].is_delete = '1';
+                    return;
+                }
+
+                values.splice(valueIndex, 1);
+            },
+            move(items, order, position, step) {
+                const target = position + step;
+                if (target < 0 || target >= order.length) {
+                    return;
+                }
+
+                const first = items[order[position]];
+                const second = items[order[target]];
+                [first.sort_order, second.sort_order] = [second.sort_order, first.sort_order];
+            },
+            moveOption(index, step) {
+                const order = this.indexes();
+                this.move(this.options, order, order.indexOf(index), step);
+            },
+            moveValue(index, valueIndex, step) {
+                const order = this.valueIndexes(index);
+                this.move(this.options[index].values, order, order.indexOf(valueIndex), step);
+            },
+        }));
+    });
+</script>
+<div class="<?= $escaper->escapeHtml($css('admin__collapsible-block-wrapper', 'custom-options')) ?>"
+     data-fieldset="product_custom_options"
+     x-data="LokiProductCustomOptions"
+     data-type-groups="<?= $escaper->escapeHtmlAttr($json->serialize($viewModel->getTypeGroups())) ?>"
+     data-value-types="<?= $escaper->escapeHtmlAttr($json->serialize($viewModel->getValueTypes())) ?>">
+    <div class="<?= $escaper->escapeHtml($css('fieldset-wrapper-title', 'custom-options')) ?>"
+         tabindex="0"
+         role="button"
+         :aria-expanded="open"
+         @click="open = !open"
+         @keydown.enter.prevent="open = !open">
+        <strong class="<?= $escaper->escapeHtml($css('admin__collapsible-title', 'custom-options')) ?>">
+            <span><?= $escaper->escapeHtml(__('Customizable Options')) ?></span>
+        </strong>
+    </div>
+    <div class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', 'custom-options')) ?>" x-show="open">
+        <fieldset class="<?= $escaper->escapeHtml($css('admin__fieldset', 'custom-options')) ?>">
+            <template x-for="index in indexes()" :key="index">
+                <div class="<?= $escaper->escapeHtml($css('custom-option', 'custom-options')) ?>" data-role="custom-option">
+                    <div class="<?= $escaper->escapeHtml($css('admin__field', 'custom-options')) ?>">
+                        <label class="<?= $escaper->escapeHtml($css('admin__field-label', 'custom-options')) ?>" :for="'option-title-' + index">
+                            <span><?= $escaper->escapeHtml(__('Option Title')) ?></span>
+                        </label>
+                        <div class="<?= $escaper->escapeHtml($css('admin__field-control', 'custom-options')) ?>">
+                            <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'custom-options')) ?>"
+                                   type="text" :id="'option-title-' + index" data-role="option-title"
+                                   x-model="options[index].title">
+                        </div>
+                    </div>
+                    <div class="<?= $escaper->escapeHtml($css('admin__field', 'custom-options')) ?>">
+                        <label class="<?= $escaper->escapeHtml($css('admin__field-label', 'custom-options')) ?>" :for="'option-type-' + index">
+                            <span><?= $escaper->escapeHtml(__('Option Type')) ?></span>
+                        </label>
+                        <div class="<?= $escaper->escapeHtml($css('admin__field-control', 'custom-options')) ?>">
+                            <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'custom-options')) ?>"
+                                    :id="'option-type-' + index" data-role="option-type"
+                                    x-model="options[index].type">
+                                <template x-for="group in typeGroups" :key="group.label">
+                                    <optgroup :label="group.label">
+                                        <template x-for="type in group.options" :key="type.value">
+                                            <option :value="type.value" x-text="type.label"
+                                                    :selected="options[index].type === type.value"></option>
+                                        </template>
+                                    </optgroup>
+                                </template>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="<?= $escaper->escapeHtml($css('admin__field admin__field-option', 'custom-options')) ?>">
+                        <label>
+                            <input type="checkbox" data-role="option-required"
+                                   :checked="String(options[index].is_require) === '1'"
+                                   @change="options[index].is_require = $event.target.checked ? '1' : '0'">
+                            <span><?= $escaper->escapeHtml(__('Required')) ?></span>
+                        </label>
+                    </div>
+                    <template x-if="!hasValues(index)">
+                        <div data-role="option-price-fields">
+                            <label>
+                                <span><?= $escaper->escapeHtml(__('Price')) ?></span>
+                                <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'custom-options')) ?>"
+                                       type="number" step="any" data-role="option-price" x-model="options[index].price">
+                            </label>
+                            <label>
+                                <span><?= $escaper->escapeHtml(__('Price Type')) ?></span>
+                                <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'custom-options')) ?>"
+                                        data-role="option-price-type" x-model="options[index].price_type">
+                                    <option value="fixed"><?= $escaper->escapeHtml(__('Fixed')) ?></option>
+                                    <option value="percent"><?= $escaper->escapeHtml(__('Percent')) ?></option>
+                                </select>
+                            </label>
+                            <label>
+                                <span><?= $escaper->escapeHtml(__('SKU')) ?></span>
+                                <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'custom-options')) ?>"
+                                       type="text" data-role="option-sku" x-model="options[index].sku">
+                            </label>
+                            <label x-show="isText(index)">
+                                <span><?= $escaper->escapeHtml(__('Max Characters')) ?></span>
+                                <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'custom-options')) ?>"
+                                       type="number" min="0" data-role="option-max-characters" x-model="options[index].max_characters">
+                            </label>
+                            <template x-if="isFile(index)">
+                                <div>
+                                    <label>
+                                        <span><?= $escaper->escapeHtml(__('Compatible File Extensions')) ?></span>
+                                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'custom-options')) ?>"
+                                               type="text" data-role="option-file-extension" x-model="options[index].file_extension">
+                                    </label>
+                                    <label>
+                                        <span><?= $escaper->escapeHtml(__('Maximum Image Size (width)')) ?></span>
+                                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'custom-options')) ?>"
+                                               type="number" min="0" x-model="options[index].image_size_x">
+                                    </label>
+                                    <label>
+                                        <span><?= $escaper->escapeHtml(__('Maximum Image Size (height)')) ?></span>
+                                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'custom-options')) ?>"
+                                               type="number" min="0" x-model="options[index].image_size_y">
+                                    </label>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                    <template x-if="hasValues(index)">
+                        <div data-role="option-values">
+                            <template x-for="valueIndex in valueIndexes(index)" :key="valueIndex">
+                                <div data-role="option-value">
+                                    <label>
+                                        <span><?= $escaper->escapeHtml(__('Title')) ?></span>
+                                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'custom-options')) ?>"
+                                               type="text" data-role="value-title" x-model="options[index].values[valueIndex].title">
+                                    </label>
+                                    <label>
+                                        <span><?= $escaper->escapeHtml(__('Price')) ?></span>
+                                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'custom-options')) ?>"
+                                               type="number" step="any" data-role="value-price" x-model="options[index].values[valueIndex].price">
+                                    </label>
+                                    <label>
+                                        <span><?= $escaper->escapeHtml(__('Price Type')) ?></span>
+                                        <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'custom-options')) ?>"
+                                                data-role="value-price-type" x-model="options[index].values[valueIndex].price_type">
+                                            <option value="fixed"><?= $escaper->escapeHtml(__('Fixed')) ?></option>
+                                            <option value="percent"><?= $escaper->escapeHtml(__('Percent')) ?></option>
+                                        </select>
+                                    </label>
+                                    <label>
+                                        <span><?= $escaper->escapeHtml(__('SKU')) ?></span>
+                                        <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'custom-options')) ?>"
+                                               type="text" data-role="value-sku" x-model="options[index].values[valueIndex].sku">
+                                    </label>
+                                    <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'custom-options')) ?>"
+                                            data-action="move-value-up" @click="moveValue(index, valueIndex, -1)">
+                                        <?= $escaper->escapeHtml(__('Move Up')) ?>
+                                    </button>
+                                    <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'custom-options')) ?>"
+                                            data-action="move-value-down" @click="moveValue(index, valueIndex, 1)">
+                                        <?= $escaper->escapeHtml(__('Move Down')) ?>
+                                    </button>
+                                    <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'custom-options')) ?>"
+                                            data-action="remove-value" @click="removeValue(index, valueIndex)">
+                                        <?= $escaper->escapeHtml(__('Delete Value')) ?>
+                                    </button>
+                                </div>
+                            </template>
+                            <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'custom-options')) ?>"
+                                    data-action="add-value" @click="addValue(index)">
+                                <?= $escaper->escapeHtml(__('Add Value')) ?>
+                            </button>
+                        </div>
+                    </template>
+                    <div class="<?= $escaper->escapeHtml($css('custom-option-actions', 'custom-options')) ?>">
+                        <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'custom-options')) ?>"
+                                data-action="move-option-up" @click="moveOption(index, -1)">
+                            <?= $escaper->escapeHtml(__('Move Option Up')) ?>
+                        </button>
+                        <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'custom-options')) ?>"
+                                data-action="move-option-down" @click="moveOption(index, 1)">
+                            <?= $escaper->escapeHtml(__('Move Option Down')) ?>
+                        </button>
+                        <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'custom-options')) ?>"
+                                data-action="remove-option" @click="remove(index)">
+                            <?= $escaper->escapeHtml(__('Delete Option')) ?>
+                        </button>
+                    </div>
+                </div>
+            </template>
+            <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'custom-options')) ?>"
+                    data-action="add-option" @click="add">
+                <?= $escaper->escapeHtml(__('Add Option')) ?>
+            </button>
+        </fieldset>
+    </div>
+</div>
