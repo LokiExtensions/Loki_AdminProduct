@@ -3,9 +3,7 @@ import {execFileSync} from 'node:child_process';
 
 export const adminPath = process.env.MAGENTO_BACKEND_FRONTNAME || process.env.ADMIN_PATH || 'admin';
 
-export async function adminLogin(page: Page): Promise<void> {
-    const username = process.env.MAGENTO_ADMIN_USER || process.env.ADMIN_USER || 'admin@loki-checkout.com';
-    const password = process.env.MAGENTO_ADMIN_PASSWORD || process.env.ADMIN_PASSWORD || 'P@ssw0rd1234';
+export async function adminLogin(page: Page, username: string, password: string): Promise<void> {
     await page.goto(`/${adminPath}/`);
     await page.locator('input[name="login[username]"]').fill(username);
     await page.locator('input[name="login[password]"]').fill(password);
@@ -13,17 +11,13 @@ export async function adminLogin(page: Page): Promise<void> {
     await expect(page.getByRole('heading', {name: 'Dashboard', exact: true})).toBeVisible();
 }
 
-export function magento(...args: string[]): string {
-    const root = process.env.MAGENTO_ROOT || '/tmp/magento';
+export function magento(input: string, ...args: string[]): string {
+    const root = process.env.MAGENTO_CLI_ROOT || process.env.MAGENTO_ROOT || '/tmp/magento';
     const phpContainer = process.env.PHP_CONTAINER;
     return (phpContainer
-        ? execFileSync('docker', ['exec', '-w', root, phpContainer, ...args], {encoding: 'utf8'})
-        : execFileSync(args[0], args.slice(1), {cwd: root, encoding: 'utf8'})
+        ? execFileSync('docker', ['exec', '-i', '-w', root, phpContainer, ...args], {encoding: 'utf8', input})
+        : execFileSync(args[0], args.slice(1), {cwd: root, encoding: 'utf8', input})
     ).trimEnd();
-}
-
-export function sql(query: string): string {
-    return magento('magerun2', '--skip-root-check', '--no-interaction', 'db:query', query);
 }
 
 export async function gotoMenuLink(page: Page, routePart: string): Promise<void> {

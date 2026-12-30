@@ -1,0 +1,301 @@
+<?php
+
+declare(strict_types=1);
+
+use Magento\Catalog\Api\CategoryRepositoryInterface;
+use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Catalog\Model\Category;
+use Magento\Catalog\Model\Product;
+use Magento\Eav\Model\Entity\Attribute\Set;
+use Magento\Framework\App\Bootstrap;
+use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\App\State;
+
+require getcwd() . '/app/bootstrap.php';
+
+$input = json_decode(file_get_contents('php://stdin'), true, 512, JSON_THROW_ON_ERROR);
+$marker = $input['marker'] ?? '';
+if (strlen($marker) !== 30 || !str_starts_with($marker, 'lokiqa') || !ctype_xdigit(substr($marker, 6))) {
+    throw new InvalidArgumentException('A full fixture marker is required.');
+}
+$om = Bootstrap::create(BP, $_SERVER)->getObjectManager();
+$om->get(State::class)->setAreaCode('adminhtml');
+$om->get(\Magento\Framework\Registry::class)->register('isSecureArea', true);
+$resource = $om->get(ResourceConnection::class);
+$db = $resource->getConnection();
+$table = fn (string $name): string => $resource->getTableName($name);
+$productRepository = $om->get(ProductRepositoryInterface::class);
+$categoryRepository = $om->get(CategoryRepositoryInterface::class);
+$entityType = $om->get(\Magento\Eav\Model\Config::class)->getEntityType('catalog_product');
+$productIds = fn (): array => $db->fetchCol(
+    $db->select()->from($table('catalog_product_entity'), 'entity_id')
+        ->where('sku LIKE ?', $marker . '-%')->order('entity_id')
+);
+$trackedProducts = [];
+foreach ($input['trackedProducts'] ?? [] as $identity) {
+    if (!ctype_digit((string)$identity['id'])
+        || !str_starts_with((string)$identity['sku'], $marker . '-')
+        || empty($identity['createdAt'])
+    ) {
+        throw new InvalidArgumentException('Invalid fixture product identity.');
+    }
+    $trackedProducts[(int)$identity['id']] = $identity;
+}
+$ownedProduct = function (int $id) use ($productRepository, $marker, $trackedProducts): Product {
+    $product = $productRepository->getById($id, false, 0, true);
+    $identity = $trackedProducts[$id] ?? null;
+    if ($identity && (string)$product->getCreatedAt() !== $identity['createdAt']) {
+        throw new RuntimeException('Fixture product identity changed; refusing mutation.');
+    }
+    if (!$identity && !str_starts_with((string)$product->getSku(), $marker . '-')) {
+        throw new RuntimeException('Refusing to mutate a product outside this fixture.');
+    }
+    return $product;
+};
+$productIdentity = function (Product $product): array {
+    if ((int)$product->getId() <= 0 || !$product->getCreatedAt()) {
+        throw new RuntimeException('Cannot track a product without a persisted identity.');
+    }
+    return [
+        'id' => (string)$product->getId(),
+        'sku' => (string)$product->getSku(),
+        'createdAt' => (string)$product->getCreatedAt(),
+    ];
+};
+$findSet = fn () => $db->fetchOne(
+    $db->select()->from($table('eav_attribute_set'), 'attribute_set_id')
+        ->where('entity_type_id = ?', $entityType->getId())->where('attribute_set_name = ?', $marker)
+);
+$findUser = fn () => $om->create(\Magento\User\Model\User::class)->loadByUsername($marker);
+$result = null;
+
+switch ($input['action']) {
+    case 'setup':
+        if ($findSet() || $findUser()->getId() || $productIds()) {
+            throw new RuntimeException('Fixture marker already exists.');
+        }
+        $role = $om->create(\Magento\Authorization\Model\Role::class);
+        $role->setName($marker)->setPid(0)->setRoleType('G')->setUserType(2)->save();
+        $om->create(\Magento\Authorization\Model\Rules::class)
+            ->setRoleId($role->getId())->setResources(['Magento_Backend::all'])->saveRel();
+        $user = $om->create(\Magento\User\Model\User::class);
+        $user->setData([
+            'username' => $marker,
+            'firstname' => 'Browser',
+            'lastname' => 'Fixture',
+            'email' => $marker . '@example.invalid',
+            'password' => $input['password'],
+            'is_active' => 1,
+            'role_id' => $role->getId(),
+        ])->save();
+        $set = $om->create(Set::class);
+        $set->setEntityTypeId($entityType->getId())->setAttributeSetName($marker)->save();
+        $set->initFromSkeleton((int)$entityType->getDefaultAttributeSetId())->save();
+        $store = $om->get(\Magento\Store\Model\StoreManagerInterface::class)->getDefaultStoreView();
+        if (!$store || !$store->getRootCategoryId()) {
+            throw new RuntimeException('The browser fixture needs an installed storefront with a root category.');
+        }
+        $root = $categoryRepository->get((int)$store->getRootCategoryId(), 0);
+        $category = $om->create(Category::class);
+        $category->setStoreId(0)->setName($marker)->setUrlKey($marker)->setIsActive(true)
+            ->setIncludeInMenu(false)->setParentId($root->getId())->setPath($root->getPath());
+        $category = $categoryRepository->save($category);
+        if ((int)$category->getId() <= 0) {
+            throw new RuntimeException('The saved fixture category has no persisted ID.');
+        }
+        $result = ['categoryId' => (string)$category->getId(), 'userId' => (string)$user->getId()];
+        break;
+
+    case 'seed':
+        $setId = $findSet();
+        if (!$setId) {
+            throw new RuntimeException('Call setup before seeding products.');
+        }
+        $websiteId = $om->get(\Magento\Store\Model\StoreManagerInterface::class)
+            ->getDefaultStoreView()->getWebsiteId();
+        $result = [];
+        for ($i = 1; $i <= (int)$input['count']; $i++) {
+            $product = $om->create(Product::class);
+            $product->setStoreId(0)->setAttributeSetId($setId)->setTypeId($input['type'])
+                ->setSku($marker . '-' . $input['suffix'] . 'sku-' . $i)
+                ->setName($marker . ' Product ' . $i)->setUrlKey($marker . '-' . $input['suffix'] . 'product-' . $i)
+                ->setPrice(10 * $i)->setStatus(1)->setVisibility(4)->setTaxClassId(0)
+                ->setWebsiteIds([(int)$websiteId])
+                ->setStockData(['qty' => 100, 'is_in_stock' => 1, 'manage_stock' => 1, 'use_config_manage_stock' => 0]);
+            $product = $productRepository->save($product);
+            $product = $productRepository->getById((int)$product->getId(), false, 0, true);
+            $result[] = $productIdentity($product);
+        }
+        break;
+
+    case 'category':
+        $category = $categoryRepository->get((int)$input['categoryId'], 0);
+        if ($category->getName() !== $marker) {
+            throw new RuntimeException('Category is not owned by this fixture.');
+        }
+        $product = $ownedProduct((int)$input['id']);
+        $product->setCategoryIds([(int)$category->getId()]);
+        $product = $productRepository->save($product);
+        break;
+
+    case 'tier':
+        $product = $ownedProduct((int)$input['id']);
+        $product->setTierPrice([[
+            'website_id' => 0,
+            'cust_group' => \Magento\Customer\Api\Data\GroupInterface::CUST_GROUP_ALL,
+            'price_qty' => (float)$input['qty'],
+            'price' => (float)$input['price'],
+        ]]);
+        $product = $productRepository->save($product);
+        break;
+
+    case 'products':
+        $result = [];
+        foreach (array_unique(array_merge($productIds(), array_keys($trackedProducts))) as $id) {
+            try {
+                $product = $ownedProduct((int)$id);
+            } catch (\Magento\Framework\Exception\NoSuchEntityException) {
+                continue;
+            }
+            $result[(string)$id] = [
+                'sku' => $product->getSku(),
+                'type' => $product->getTypeId(),
+                'name' => $product->getName(),
+                'price' => number_format((float)$product->getPrice(), 2, '.', ''),
+                'status' => (string)$product->getStatus(),
+                'createdAt' => (string)$product->getCreatedAt(),
+            ];
+        }
+        $result = (object)$result;
+        break;
+
+    case 'track':
+        $product = $ownedProduct((int)$input['id']);
+        if (!str_starts_with((string)$product->getSku(), $marker . '-')) {
+            throw new RuntimeException('Register the product identity before changing its fixture SKU.');
+        }
+        $result = $productIdentity($product);
+        break;
+
+    case 'categories':
+        $result = array_map('strval', $ownedProduct((int)$input['id'])->getCategoryIds());
+        sort($result);
+        break;
+
+    case 'tiers':
+        $product = $ownedProduct((int)$input['id']);
+        $result = array_map(
+            fn (array $tier): string => (int)$tier['price_qty'] . ':' . number_format((float)$tier['price'], 2, '.', ''),
+            $product->getTierPrice()
+        );
+        sort($result);
+        break;
+
+    case 'bookmarks':
+        $user = $findUser();
+        if (!$user->getId()) {
+            throw new RuntimeException('Fixture admin does not exist.');
+        }
+        $db->delete($table('ui_bookmark'), [
+            'user_id = ?' => (int)$user->getId(),
+            'namespace = ?' => $input['namespace'],
+        ]);
+        break;
+
+    case 'cleanup':
+        $result = [];
+        $attempt = function (string $label, callable $operation) use (&$result): void {
+            try {
+                $operation();
+            } catch (\Throwable $error) {
+                $result[] = $label . ': ' . $error->getMessage();
+            }
+        };
+        $ids = array_keys($trackedProducts);
+        $attempt('Discover products', function () use (&$ids, $productIds): void {
+            $ids = array_unique(array_merge($ids, $productIds()));
+        });
+        foreach ($ids as $id) {
+            $attempt('Delete product ' . $id, function () use ($id, $productRepository, $ownedProduct): void {
+                try {
+                    $product = $ownedProduct((int)$id);
+                } catch (\Magento\Framework\Exception\NoSuchEntityException) {
+                    return;
+                }
+                $productRepository->delete($product);
+            });
+        }
+        $categories = [];
+        $attempt('Discover categories', function () use (&$categories, $om, $marker): void {
+            $collection = $om->create(\Magento\Catalog\Model\ResourceModel\Category\Collection::class);
+            $categories = $collection->setStoreId(0)->addAttributeToFilter('name', $marker)->getItems();
+        });
+        foreach ($categories as $category) {
+            $attempt('Delete category ' . $category->getId(), function () use (
+                $category,
+                $db,
+                $table,
+                $categoryRepository
+            ): void {
+                if ($category->getChildrenCount()) {
+                    throw new RuntimeException('Fixture category has child categories; refusing deletion.');
+                }
+                $assigned = $db->fetchOne(
+                    $db->select()->from($table('catalog_category_product'), 'product_id')
+                        ->where('category_id = ?', $category->getId())->limit(1)
+                );
+                if ($assigned) {
+                    throw new RuntimeException('Fixture category still has products; refusing deletion.');
+                }
+                $categoryRepository->delete($category);
+            });
+        }
+        $attempt('Delete attribute set', function () use ($findSet, $db, $table, $om): void {
+            $setId = $findSet();
+            if (!$setId) {
+                return;
+            }
+            $assigned = $db->fetchOne(
+                $db->select()->from($table('catalog_product_entity'), 'entity_id')
+                    ->where('attribute_set_id = ?', $setId)->limit(1)
+            );
+            if ($assigned) {
+                throw new RuntimeException('Fixture attribute set still has products; refusing deletion.');
+            }
+            $om->create(Set::class)->load($setId)->delete();
+        });
+        $attempt('Delete bookmarks', function () use ($findUser, $db, $table): void {
+            $user = $findUser();
+            if ($user->getId()) {
+                $db->delete($table('ui_bookmark'), ['user_id = ?' => (int)$user->getId()]);
+            }
+        });
+        $attempt('Delete admin', function () use ($findUser): void {
+            $user = $findUser();
+            if ($user->getId()) {
+                $user->delete();
+            }
+        });
+        $roles = [];
+        $attempt('Discover roles', function () use (&$roles, $om, $marker): void {
+            $roles = $om->create(\Magento\Authorization\Model\ResourceModel\Role\Collection::class)
+                ->addFieldToFilter('role_name', $marker)->addFieldToFilter('role_type', 'G')->getItems();
+        });
+        foreach ($roles as $role) {
+            $attempt('Delete role ' . $role->getId(), function () use ($role, $db, $table): void {
+                $assigned = $db->fetchOne(
+                    $db->select()->from($table('authorization_role'), 'role_id')
+                        ->where('parent_id = ?', $role->getId())->limit(1)
+                );
+                if ($assigned) {
+                    throw new RuntimeException('Fixture role still has users; refusing deletion.');
+                }
+                $role->delete();
+            });
+        }
+        break;
+
+    default:
+        throw new InvalidArgumentException('Unknown fixture action.');
+}
+echo "\nLOKI_FIXTURE_RESULT=" . json_encode($result, JSON_THROW_ON_ERROR) . "\n";

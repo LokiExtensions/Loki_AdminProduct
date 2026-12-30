@@ -1,17 +1,8 @@
 import {expect, Locator, Page} from '@playwright/test';
-import {randomBytes} from 'node:crypto';
-import {sql} from './admin';
+import {ProductFixture} from './fixture';
 
-export function createMarker(): string {
-    return 'lokiqa' + randomBytes(5).toString('hex').replace(/[0-9]/g, c => 'ghijklmnop'[Number(c)]);
-}
-
-export function resetBookmarks(namespace: string): void {
-    sql(`DELETE FROM ui_bookmark WHERE namespace = '${namespace}'`);
-}
-
-export function sqlRows(query: string): string[][] {
-    return sql(query).split('\n').filter(row => /^\d+\t/.test(row) || /^\d+$/.test(row)).map(row => row.split('\t'));
+export function resetBookmarks(fixture: ProductFixture, namespace: string): void {
+    fixture.run('bookmarks', {namespace});
 }
 
 export function lokiGrid(page: Page): Locator {
@@ -51,7 +42,7 @@ export async function lokiUpdate(page: Page, action: () => Promise<unknown>): Pr
     );
     await action();
     expect((await response).status()).toBe(200);
-    await page.waitForTimeout(100);
+    await waitForLokiGrid(page);
 }
 
 export async function lokiSearch(page: Page, keyword: string): Promise<void> {

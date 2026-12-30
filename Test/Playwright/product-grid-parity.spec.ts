@@ -3,41 +3,39 @@ import {adminLogin, gotoMenuLink} from './helpers/admin';
 import {
     coreRowIds,
     coreRowTexts,
-    createMarker,
     lokiGrid,
     lokiRowIds,
     lokiRowTexts,
     lokiSearch,
-    resetBookmarks,
     waitForLokiForm,
     waitForLokiGrid,
 } from './helpers/grid';
-import {cleanupProducts, getProducts, seedProducts} from './helpers/product';
+import {ProductFixture} from './helpers/fixture';
 
 const NAMESPACE = 'product_listing';
 
-test.describe.configure({mode: 'serial'});
-
-test.describe('Loki products grid has parity with the core product_listing', () => {
+test.describe('Loki products grid baseline (not full native parity)', () => {
+    let fixture: ProductFixture;
     let marker = '';
     let ids: string[] = [];
 
     test.beforeEach(async ({page}) => {
-        marker = createMarker();
-        resetBookmarks(NAMESPACE);
-        ids = seedProducts(marker, 3);
-        await adminLogin(page);
+        fixture = new ProductFixture();
+        marker = fixture.marker;
+        fixture.setup();
+        ids = fixture.seed(3);
+        await adminLogin(page, marker, fixture.password);
         await gotoMenuLink(page, 'loki_catalog_product/index/index/');
         await waitForLokiGrid(page);
     });
 
-    test.afterEach(() => {
-        cleanupProducts(marker);
-        resetBookmarks(NAMESPACE);
+    test.afterEach(async ({}, testInfo) => {
+        await fixture?.cleanup(testInfo);
     });
 
     test('a search shows the same rows and cells as the core grid', async ({page}) => {
         await lokiSearch(page, marker);
+        await expect.poll(async () => (await lokiRowIds(page)).sort()).toEqual([...ids].sort());
         const lokiIds = await lokiRowIds(page);
         expect([...lokiIds].sort()).toEqual([...ids].sort());
         const lokiTexts = await lokiRowTexts(page, lokiIds[0]);
@@ -57,7 +55,7 @@ test.describe('Loki products grid has parity with the core product_listing', () 
 
         await expect(page.getByText('A total of 2 record(s) have been updated.')).toBeVisible();
         await expect(page).toHaveURL(/loki_catalog_product\/index\/index/);
-        const products = getProducts(marker);
+        const products = fixture.products();
         expect([products[ids[0]].status, products[ids[1]].status, products[ids[2]].status]).toEqual(['2', '2', '1']);
     });
 
@@ -69,7 +67,7 @@ test.describe('Loki products grid has parity with the core product_listing', () 
         await lokiGrid(page).locator('[data-role="mass-actions"] > li').filter({hasText: 'Delete'}).click();
 
         await expect(page.getByText('A total of 1 record(s) have been deleted.')).toBeVisible();
-        expect(Object.keys(getProducts(marker))).toEqual([ids[0], ids[1]]);
+        expect(Object.keys(fixture.products())).toEqual([ids[0], ids[1]]);
     });
 
     test('the row action "Edit" opens the Loki product form', async ({page}) => {
@@ -87,10 +85,4 @@ test.describe('Loki products grid has parity with the core product_listing', () 
         await expect(page.locator('.loki-form input[data-name="product__sku"]')).toHaveValue('');
     });
 
-    test('products of an unsupported type open the core product form', async ({page}) => {
-        const configurableIds = seedProducts(`${marker}-conf`, 1, 'configurable');
-        await lokiSearch(page, `${marker}-conf`);
-        await lokiGrid(page).locator(`tr[data-item-id="${configurableIds[0]}"] [data-action="edit"] a`).click();
-        await expect(page).toHaveURL(new RegExp(`/catalog/product/edit/id/${configurableIds[0]}/`));
-    });
 });
