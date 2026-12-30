@@ -1,0 +1,67 @@
+<?php
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @version 0.1.0 */
+/** @var Escaper $escaper */
+/** @var Template $block */
+
+$stocks = array_filter((array)$block->getValue(), 'is_array');
+?>
+<div class="<?= $escaper->escapeHtml($css('data-grid-cell-content', 'salable-quantity')) ?>">
+    <ul>
+        <?php foreach ($stocks as $stock): ?>
+            <li>
+                <?php if (empty($stock['manage_stock'])): ?>
+                    <span><?= $escaper->escapeHtml(__('No manage stock')) ?></span>
+                <?php endif; ?>
+                <?php if (!empty($stock['message'])): ?>
+                    <span><?= $escaper->escapeHtml((string)$stock['message']) ?></span>
+                <?php endif; ?>
+                <?php if (!empty($stock['stock_name'])): ?>
+                    <strong><?= $escaper->escapeHtml((string)$stock['stock_name']) ?></strong>:
+                    <span><?= $escaper->escapeHtml((string)($stock['qty'] ?? '')) ?></span>
+                    <?php if (!empty($stock['sources']) && is_array($stock['sources'])): ?>
+                        <details>
+                            <summary><?= $escaper->escapeHtml(__('Show sources')) ?></summary>
+                            <table class="<?= $escaper->escapeHtml($css('admin__dynamic-rows salable-qty-sources', 'salable-quantity')) ?>">
+                                <thead>
+                                    <tr>
+                                        <th><?= $escaper->escapeHtml(__('Source')) ?></th>
+                                        <th><?= $escaper->escapeHtml(__('On Hand')) ?></th>
+                                        <?php if (!empty($stock['source_reservations_enabled'])): ?>
+                                            <th><?= $escaper->escapeHtml(__('Res.')) ?></th>
+                                        <?php endif; ?>
+                                        <th><?= $escaper->escapeHtml(__('Salable')) ?></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($stock['sources'] as $source): ?>
+                                        <tr>
+                                            <td>
+                                                <?= $escaper->escapeHtml((string)($source['source_name'] ?? '')) ?>
+                                                <?php if (isset($source['source_enabled']) && !$source['source_enabled']): ?>
+                                                    <span><?= $escaper->escapeHtml(__('Disabled')) ?></span>
+                                                <?php endif; ?>
+                                                <?php if (!empty($source['source_item_out_of_stock'])): ?>
+                                                    <span><?= $escaper->escapeHtml(__('Out of Stock')) ?></span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td><?= $escaper->escapeHtml((string)($source['physical'] ?? '')) ?></td>
+                                            <?php if (!empty($stock['source_reservations_enabled'])): ?>
+                                                <td><?= $escaper->escapeHtml((string)($source['reserved'] ?? '')) ?></td>
+                                            <?php endif; ?>
+                                            <td><?= $escaper->escapeHtml((string)($source['salable'] ?? '')) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </details>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</div>

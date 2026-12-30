@@ -9,4 +9,11 @@
             </argument>
         </arguments>
     </type>
+    <type name="Loki\AdminComponents\UiComponent\ListingDefinitionReader">
+        <arguments>
+            <argument name="cellTemplates" xsi:type="array">
+                <item name="grid/cell/salable-quantity" xsi:type="string">Loki_AdminProduct::grid/cell/salable_quantity.phtml</item>
+            </argument>
+        </arguments>
+    </type>
 </config>
