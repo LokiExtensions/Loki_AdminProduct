@@ -216,55 +216,78 @@ $types = [
                     </label>
                     <ul data-role="bundle-selections">
                         <template x-for="selectionIndex in selectionIndexes(index)" :key="selectionIndex">
-                            <li data-role="bundle-selection" :data-sku="options[index].bundle_selections[selectionIndex].sku">
+                            <li data-role="bundle-selection"
+                                :data-sku="options[index].bundle_selections[selectionIndex].sku">
                                 <span x-text="options[index].bundle_selections[selectionIndex].name"></span>
                                 (<span x-text="options[index].bundle_selections[selectionIndex].sku"></span>)
                                 <label>
                                     <span><?= $escaper->escapeHtml(__('Default Quantity')) ?></span>
-                                    <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'bundle-options')) ?>"
+                                    <input class="<?= $escaper->escapeHtml(
+                                        $css('admin__control-text', 'bundle-options')
+                                    ) ?>"
                                            type="number" min="0" step="any" data-role="selection-qty"
                                            x-model="options[index].bundle_selections[selectionIndex].selection_qty">
                                 </label>
                                 <label>
                                     <input type="checkbox" data-role="selection-default"
-                                           :checked="String(options[index].bundle_selections[selectionIndex].is_default) === '1'"
+                                           :checked="String(
+                                               options[index].bundle_selections[selectionIndex].is_default
+                                           ) === '1'"
                                            @change="setDefault(index, selectionIndex, $event.target.checked)">
                                     <span><?= $escaper->escapeHtml(__('Default')) ?></span>
                                 </label>
                                 <label>
                                     <input type="checkbox" data-role="selection-user-qty"
-                                           :checked="String(options[index].bundle_selections[selectionIndex].selection_can_change_qty) === '1'"
-                                           @change="options[index].bundle_selections[selectionIndex].selection_can_change_qty = $event.target.checked ? '1' : '0'">
+                                           :checked="String(
+                                               options[index].bundle_selections[selectionIndex].selection_can_change_qty
+                                           ) === '1'"
+                                           @change="options[index]
+                                               .bundle_selections[selectionIndex].selection_can_change_qty =
+                                               $event.target.checked ? '1' : '0'">
                                     <span><?= $escaper->escapeHtml(__('User Defined')) ?></span>
                                 </label>
                                 <template x-if="!isDynamicPrice()">
                                     <span>
                                         <label>
                                             <span><?= $escaper->escapeHtml(__('Price')) ?></span>
-                                            <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'bundle-options')) ?>"
+                                            <input class="<?= $escaper->escapeHtml(
+                                                $css('admin__control-text', 'bundle-options')
+                                            ) ?>"
                                                    type="number" min="0" step="any" data-role="selection-price"
-                                                   x-model="options[index].bundle_selections[selectionIndex].selection_price_value">
+                                                   x-model="options[index]
+                                                       .bundle_selections[selectionIndex].selection_price_value">
                                         </label>
                                         <label>
                                             <span><?= $escaper->escapeHtml(__('Price Type')) ?></span>
-                                            <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'bundle-options')) ?>"
+                                            <select class="<?= $escaper->escapeHtml(
+                                                $css('admin__control-select', 'bundle-options')
+                                            ) ?>"
                                                     data-role="selection-price-type"
-                                                    x-model="options[index].bundle_selections[selectionIndex].selection_price_type">
+                                                    x-model="options[index]
+                                                        .bundle_selections[selectionIndex].selection_price_type">
                                                 <option value="0"><?= $escaper->escapeHtml(__('Fixed')) ?></option>
                                                 <option value="1"><?= $escaper->escapeHtml(__('Percent')) ?></option>
                                             </select>
                                         </label>
                                     </span>
                                 </template>
-                                <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'bundle-options')) ?>"
-                                        data-action="move-selection-up" @click="moveSelection(index, selectionIndex, -1)">
+                                <button type="button" class="<?= $escaper->escapeHtml(
+                                    $css('action-basic', 'bundle-options')
+                                ) ?>"
+                                        data-action="move-selection-up"
+                                        @click="moveSelection(index, selectionIndex, -1)">
                                     <?= $escaper->escapeHtml(__('Move Up')) ?>
                                 </button>
-                                <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'bundle-options')) ?>"
-                                        data-action="move-selection-down" @click="moveSelection(index, selectionIndex, 1)">
+                                <button type="button" class="<?= $escaper->escapeHtml(
+                                    $css('action-basic', 'bundle-options')
+                                ) ?>"
+                                        data-action="move-selection-down"
+                                        @click="moveSelection(index, selectionIndex, 1)">
                                     <?= $escaper->escapeHtml(__('Move Down')) ?>
                                 </button>
-                                <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'bundle-options')) ?>"
+                                <button type="button" class="<?= $escaper->escapeHtml(
+                                    $css('action-basic', 'bundle-options')
+                                ) ?>"
                                         data-action="remove-selection" @click="removeSelection(index, selectionIndex)">
                                     <?= $escaper->escapeHtml(__('Remove')) ?>
                                 </button>
@@ -273,7 +296,9 @@ $types = [
                     </ul>
                     <div class="<?= $escaper->escapeHtml($css('admin__field', 'bundle-options')) ?>">
                         <label>
-                            <span><?= $escaper->escapeHtml(__('Add products to option: search by name or SKU')) ?></span>
+                            <span><?= $escaper->escapeHtml(
+                                __('Add products to option: search by name or SKU')
+                            ) ?></span>
                             <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'bundle-options')) ?>"
                                    type="search" data-role="selection-search"
                                    x-model="searchState(index).query"
@@ -286,7 +311,9 @@ $types = [
                                 <li data-role="selection-result" :data-sku="product.sku">
                                     <span x-text="product.name"></span>
                                     (<span x-text="product.sku"></span>)
-                                    <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'bundle-options')) ?>"
+                                    <button type="button" class="<?= $escaper->escapeHtml(
+                                        $css('action-basic', 'bundle-options')
+                                    ) ?>"
                                             data-action="add-selection"
                                             :disabled="isSelected(index, product.id)"
                                             @click="addSelection(index, product)">

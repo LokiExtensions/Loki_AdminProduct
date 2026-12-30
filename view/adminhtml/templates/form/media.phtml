@@ -121,7 +121,8 @@ $viewModel = $viewModelFactory->get(ProductMedia::class);
                 });
                 const result = await response.json();
                 if (result.error || !result.file) {
-                    throw new Error(result.error || '<?= $escaper->escapeJs(__('The image could not be uploaded.')) ?>');
+                    throw new Error(result.error
+                        || '<?= $escaper->escapeJs(__('The image could not be uploaded.')) ?>');
                 }
 
                 const positions = Object.values(this.images).map(image => Number(image.position) || 0);
@@ -178,25 +179,37 @@ $viewModel = $viewModelFactory->get(ProductMedia::class);
                            accept="image/gif,image/jpeg,image/png"
                            data-role="product-media-upload"
                            @change="upload">
-                    <div role="status" aria-live="polite" data-role="product-media-status" x-text="uploads > 0 ? '<?= $escaper->escapeJs(__('Uploading…')) ?>' : status"></div>
-                    <div role="alert" class="<?= $escaper->escapeHtml($css('message message-error error', 'product-media')) ?>"
+                    <div role="status" aria-live="polite" data-role="product-media-status"
+                        x-text="uploads > 0 ? '<?= $escaper->escapeJs(
+                            __('Uploading…')
+                        ) ?>' : status"></div>
+                    <div role="alert" class="<?= $escaper->escapeHtml(
+                        $css('message message-error error', 'product-media')
+                    ) ?>"
                          data-role="product-media-error" x-show="error" x-text="error"></div>
                 </div>
             </div>
-            <ul class="<?= $escaper->escapeHtml($css('product-media-list', 'product-media')) ?>" data-role="product-media-list">
+            <ul class="<?= $escaper->escapeHtml(
+                $css('product-media-list', 'product-media')
+            ) ?>" data-role="product-media-list">
                 <template x-for="key in keys()" :key="key">
                     <li class="<?= $escaper->escapeHtml($css('product-media-item', 'product-media')) ?>"
                         :data-image="images[key].file" data-role="product-media-item">
                         <img :src="previewUrl(key)" :alt="images[key].label" width="120" height="120"
                              style="object-fit: contain; width: 120px; height: 120px;">
-                        <p x-show="isVideo(key)"><?= $escaper->escapeHtml(__('Video (edit it in the core editor)')) ?></p>
+                        <p x-show="isVideo(key)"><?= $escaper->escapeHtml(
+                            __('Video (edit it in the core editor)')
+                        ) ?></p>
                         <div class="<?= $escaper->escapeHtml($css('admin__field', 'product-media')) ?>">
-                            <label class="<?= $escaper->escapeHtml($css('admin__field-label', 'product-media')) ?>" :for="'media-label-' + key">
+                            <label class="<?= $escaper->escapeHtml(
+                                $css('admin__field-label', 'product-media')
+                            ) ?>" :for="'media-label-' + key">
                                 <span><?= $escaper->escapeHtml(__('Alt Text')) ?></span>
                             </label>
                             <div class="<?= $escaper->escapeHtml($css('admin__field-control', 'product-media')) ?>">
                                 <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'product-media')) ?>"
-                                       type="text" :id="'media-label-' + key" x-model="images[key].label" data-role="label">
+                                       type="text" :id="'media-label-' + key"
+                                       x-model="images[key].label" data-role="label">
                             </div>
                         </div>
                         <div class="<?= $escaper->escapeHtml($css('product-media-roles', 'product-media')) ?>"
@@ -209,20 +222,27 @@ $viewModel = $viewModelFactory->get(ProductMedia::class);
                                 </label>
                             </template>
                             <label>
-                                <input type="checkbox" data-role="hidden" :checked="isHidden(key)" @change="toggleHidden(key)">
+                                <input type="checkbox" data-role="hidden"
+                                    :checked="isHidden(key)" @change="toggleHidden(key)">
                                 <span><?= $escaper->escapeHtml(__('Hide from Product Page')) ?></span>
                             </label>
                         </div>
                         <div class="<?= $escaper->escapeHtml($css('product-media-actions', 'product-media')) ?>">
-                            <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-media')) ?>"
+                            <button type="button" class="<?= $escaper->escapeHtml(
+                                $css('action-basic', 'product-media')
+                            ) ?>"
                                     data-action="move-up" @click="move(key, -1)">
                                 <?= $escaper->escapeHtml(__('Move Up')) ?>
                             </button>
-                            <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-media')) ?>"
+                            <button type="button" class="<?= $escaper->escapeHtml(
+                                $css('action-basic', 'product-media')
+                            ) ?>"
                                     data-action="move-down" @click="move(key, 1)">
                                 <?= $escaper->escapeHtml(__('Move Down')) ?>
                             </button>
-                            <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-media')) ?>"
+                            <button type="button" class="<?= $escaper->escapeHtml(
+                                $css('action-basic', 'product-media')
+                            ) ?>"
                                     data-action="remove" @click="remove(key)">
                                 <?= $escaper->escapeHtml(__('Delete Image')) ?>
                             </button>

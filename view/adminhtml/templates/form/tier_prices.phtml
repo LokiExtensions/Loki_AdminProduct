@@ -88,22 +88,38 @@ $json = new Json();
     </div>
     <div class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', 'tier-prices')) ?>" x-show="open">
         <fieldset class="<?= $escaper->escapeHtml($css('admin__fieldset', 'tier-prices')) ?>">
-            <table class="<?= $escaper->escapeHtml($css('admin__dynamic-rows data-grid', 'tier-prices')) ?>" data-role="tier-prices">
+            <table class="<?= $escaper->escapeHtml(
+                $css('admin__dynamic-rows data-grid', 'tier-prices')
+            ) ?>" data-role="tier-prices">
                 <thead>
                     <tr>
-                        <th class="<?= $escaper->escapeHtml($css('data-grid-th', 'tier-prices')) ?>"><?= $escaper->escapeHtml(__('Website')) ?></th>
-                        <th class="<?= $escaper->escapeHtml($css('data-grid-th', 'tier-prices')) ?>"><?= $escaper->escapeHtml(__('Customer Group')) ?></th>
-                        <th class="<?= $escaper->escapeHtml($css('data-grid-th', 'tier-prices')) ?>"><?= $escaper->escapeHtml(__('Quantity')) ?></th>
-                        <th class="<?= $escaper->escapeHtml($css('data-grid-th', 'tier-prices')) ?>"><?= $escaper->escapeHtml(__('Price Type')) ?></th>
-                        <th class="<?= $escaper->escapeHtml($css('data-grid-th', 'tier-prices')) ?>"><?= $escaper->escapeHtml(__('Price')) ?></th>
-                        <th class="<?= $escaper->escapeHtml($css('data-grid-th', 'tier-prices')) ?>"><?= $escaper->escapeHtml(__('Action')) ?></th>
+                        <th class="<?= $escaper->escapeHtml(
+                            $css('data-grid-th', 'tier-prices')
+                        ) ?>"><?= $escaper->escapeHtml(__('Website')) ?></th>
+                        <th class="<?= $escaper->escapeHtml(
+                            $css('data-grid-th', 'tier-prices')
+                        ) ?>"><?= $escaper->escapeHtml(__('Customer Group')) ?></th>
+                        <th class="<?= $escaper->escapeHtml(
+                            $css('data-grid-th', 'tier-prices')
+                        ) ?>"><?= $escaper->escapeHtml(__('Quantity')) ?></th>
+                        <th class="<?= $escaper->escapeHtml(
+                            $css('data-grid-th', 'tier-prices')
+                        ) ?>"><?= $escaper->escapeHtml(__('Price Type')) ?></th>
+                        <th class="<?= $escaper->escapeHtml(
+                            $css('data-grid-th', 'tier-prices')
+                        ) ?>"><?= $escaper->escapeHtml(__('Price')) ?></th>
+                        <th class="<?= $escaper->escapeHtml(
+                            $css('data-grid-th', 'tier-prices')
+                        ) ?>"><?= $escaper->escapeHtml(__('Action')) ?></th>
                     </tr>
                 </thead>
                 <tbody>
                     <template x-for="index in indexes()" :key="index">
                         <tr data-role="tier-price-row">
                             <td>
-                                <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'tier-prices')) ?>"
+                                <select class="<?= $escaper->escapeHtml(
+                                    $css('admin__control-select', 'tier-prices')
+                                ) ?>"
                                         aria-label="<?= $escaper->escapeHtml(__('Website')) ?>"
                                         data-role="website" x-model="prices[index].website_id">
                                     <template x-for="website in websites" :key="website.value">
@@ -113,7 +129,9 @@ $json = new Json();
                                 </select>
                             </td>
                             <td>
-                                <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'tier-prices')) ?>"
+                                <select class="<?= $escaper->escapeHtml(
+                                    $css('admin__control-select', 'tier-prices')
+                                ) ?>"
                                         aria-label="<?= $escaper->escapeHtml(__('Customer Group')) ?>"
                                         data-role="group" x-model="prices[index].cust_group">
                                     <template x-for="group in groups" :key="group.value">
@@ -129,13 +147,21 @@ $json = new Json();
                                        data-role="qty" x-model="prices[index].price_qty">
                             </td>
                             <td>
-                                <select class="<?= $escaper->escapeHtml($css('admin__control-select', 'tier-prices')) ?>"
+                                <select class="<?= $escaper->escapeHtml(
+                                    $css('admin__control-select', 'tier-prices')
+                                ) ?>"
                                         aria-label="<?= $escaper->escapeHtml(__('Price Type')) ?>"
                                         data-role="value-type"
                                         :value="valueType(index)"
                                         @change="setValueType(index, $event.target.value)">
-                                    <option value="fixed" :selected="valueType(index) === 'fixed'"><?= $escaper->escapeHtml(__('Fixed')) ?></option>
-                                    <option value="percent" :selected="valueType(index) === 'percent'"><?= $escaper->escapeHtml(__('Discount')) ?></option>
+                                    <option value="fixed"
+                                        :selected="valueType(index) === 'fixed'"><?= $escaper->escapeHtml(
+                                            __('Fixed')
+                                        ) ?></option>
+                                    <option value="percent"
+                                        :selected="valueType(index) === 'percent'"><?= $escaper->escapeHtml(
+                                            __('Discount')
+                                        ) ?></option>
                                 </select>
                             </td>
                             <td>
@@ -153,7 +179,9 @@ $json = new Json();
                                        x-model="prices[index].percentage_value">
                             </td>
                             <td>
-                                <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'tier-prices')) ?>"
+                                <button type="button" class="<?= $escaper->escapeHtml(
+                                    $css('action-basic', 'tier-prices')
+                                ) ?>"
                                         data-action="remove-tier-price" @click="remove(index)">
                                     <?= $escaper->escapeHtml(__('Delete')) ?>
                                 </button>

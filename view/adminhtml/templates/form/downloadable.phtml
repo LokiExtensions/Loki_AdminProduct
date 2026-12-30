@@ -7,7 +7,7 @@ use Magento\Framework\View\Element\Template;
 /** @version 0.1.0 */
 /** @var Escaper $escaper */
 /** @var Template $block */
-$uploadUrl = static fn (string $type): string => $block->getUrl('adminhtml/downloadable_file/upload', ['type' => $type]);
+$uploadUrl = static fn (string $type) => $block->getUrl('adminhtml/downloadable_file/upload', ['type' => $type]);
 ?>
 <script>
     document.addEventListener('alpine:init', () => {
@@ -95,7 +95,8 @@ $uploadUrl = static fn (string $type): string => $block->getUrl('adminhtml/downl
                     });
                     const result = await response.json();
                     if (result.error || !result.file) {
-                        throw new Error(result.error || '<?= $escaper->escapeJs(__('The file could not be uploaded.')) ?>');
+                        throw new Error(result.error
+                            || '<?= $escaper->escapeJs(__('The file could not be uploaded.')) ?>');
                     }
 
                     target[key] = [{file: result.file, name: result.name, size: result.size, status: 'new'}];
@@ -193,7 +194,10 @@ $uploadUrl = static fn (string $type): string => $block->getUrl('adminhtml/downl
                     </label>
                     <template x-if="links[index].type === 'file'">
                         <label>
-                            <span><?= $escaper->escapeHtml(__('File')) ?>: <strong x-text="fileName(links[index].file)" data-role="link-file-name"></strong></span>
+                            <span><?= $escaper->escapeHtml(
+                                __('File')
+                            ) ?>: <strong x-text="fileName(links[index].file)"
+                                data-role="link-file-name"></strong></span>
                             <input type="file" data-role="link-file"
                                    @change="upload($event, 'links', links[index], 'file')">
                         </label>
@@ -216,7 +220,10 @@ $uploadUrl = static fn (string $type): string => $block->getUrl('adminhtml/downl
                     </label>
                     <template x-if="links[index].sample.type === 'file'">
                         <label>
-                            <span><?= $escaper->escapeHtml(__('Sample file')) ?>: <strong x-text="fileName(links[index].sample.file)" data-role="link-sample-file-name"></strong></span>
+                            <span><?= $escaper->escapeHtml(
+                                __('Sample file')
+                            ) ?>: <strong x-text="fileName(links[index].sample.file)"
+                                data-role="link-sample-file-name"></strong></span>
                             <input type="file" data-role="link-sample-file"
                                    @change="upload($event, 'link_samples', links[index].sample, 'file')">
                         </label>
@@ -267,7 +274,10 @@ $uploadUrl = static fn (string $type): string => $block->getUrl('adminhtml/downl
                     </label>
                     <template x-if="samples[index].type === 'file'">
                         <label>
-                            <span><?= $escaper->escapeHtml(__('File')) ?>: <strong x-text="fileName(samples[index].file)" data-role="sample-file-name"></strong></span>
+                            <span><?= $escaper->escapeHtml(
+                                __('File')
+                            ) ?>: <strong x-text="fileName(samples[index].file)"
+                                data-role="sample-file-name"></strong></span>
                             <input type="file" data-role="sample-file"
                                    @change="upload($event, 'samples', samples[index], 'file')">
                         </label>

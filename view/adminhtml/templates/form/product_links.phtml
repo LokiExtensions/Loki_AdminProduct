@@ -141,18 +141,26 @@ $searchTypes = (array)($block->getData('search_types') ?: []);
                                 (<span x-text="row.sku"></span>)
                                 <label x-show="withQuantity">
                                     <span><?= $escaper->escapeHtml(__('Default Quantity')) ?></span>
-                                    <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'product-links')) ?>"
+                                    <input class="<?= $escaper->escapeHtml(
+                                        $css('admin__control-text', 'product-links')
+                                    ) ?>"
                                            type="number" min="0" step="any" data-role="link-qty" x-model="row.qty">
                                 </label>
-                                <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-links')) ?>"
+                                <button type="button" class="<?= $escaper->escapeHtml(
+                                    $css('action-basic', 'product-links')
+                                ) ?>"
                                         data-action="move-link-up" @click="move(type, row.id, -1)">
                                     <?= $escaper->escapeHtml(__('Move Up')) ?>
                                 </button>
-                                <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-links')) ?>"
+                                <button type="button" class="<?= $escaper->escapeHtml(
+                                    $css('action-basic', 'product-links')
+                                ) ?>"
                                         data-action="move-link-down" @click="move(type, row.id, 1)">
                                     <?= $escaper->escapeHtml(__('Move Down')) ?>
                                 </button>
-                                <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-links')) ?>"
+                                <button type="button" class="<?= $escaper->escapeHtml(
+                                    $css('action-basic', 'product-links')
+                                ) ?>"
                                         data-action="remove-link" @click="remove(type, row.id)">
                                     <?= $escaper->escapeHtml(__('Remove')) ?>
                                 </button>
@@ -160,7 +168,9 @@ $searchTypes = (array)($block->getData('search_types') ?: []);
                         </template>
                     </ul>
                     <div class="<?= $escaper->escapeHtml($css('admin__field', 'product-links')) ?>">
-                        <label class="<?= $escaper->escapeHtml($css('admin__field-label', 'product-links')) ?>" :for="'link-search-' + type">
+                        <label class="<?= $escaper->escapeHtml(
+                            $css('admin__field-label', 'product-links')
+                        ) ?>" :for="'link-search-' + type">
                             <span><?= $escaper->escapeHtml(__('Search by name or SKU')) ?></span>
                         </label>
                         <div class="<?= $escaper->escapeHtml($css('admin__field-control', 'product-links')) ?>">
@@ -175,7 +185,9 @@ $searchTypes = (array)($block->getData('search_types') ?: []);
                                     <li data-role="link-result" :data-sku="product.sku">
                                         <span x-text="product.name"></span>
                                         (<span x-text="product.sku"></span>)
-                                        <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-links')) ?>"
+                                        <button type="button" class="<?= $escaper->escapeHtml(
+                                            $css('action-basic', 'product-links')
+                                        ) ?>"
                                                 data-action="add-link"
                                                 :disabled="isLinked(type, product.id)"
                                                 @click="add(type, product)">
