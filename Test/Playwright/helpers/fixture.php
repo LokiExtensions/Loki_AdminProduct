@@ -245,6 +245,26 @@ switch ($input['action']) {
         $productRepository->save($product);
         break;
 
+    case 'associated':
+        $sku = (string)$input['sku'];
+        if (!str_starts_with($sku, $marker . '-')) {
+            throw new RuntimeException('Refusing to read a product outside this fixture.');
+        }
+        $product = $productRepository->get($sku, false, 0, true);
+        $links = array_filter(
+            $product->getProductLinks() ?? [],
+            static fn ($link): bool => $link->getLinkType() === 'associated'
+        );
+        usort($links, static fn ($a, $b): int => (int)$a->getPosition() <=> (int)$b->getPosition());
+        $result = [
+            'type' => $product->getTypeId(),
+            'items' => array_map(static fn ($link): array => [
+                'sku' => (string)$link->getLinkedProductSku(),
+                'qty' => (float)$link->getExtensionAttributes()->getQty(),
+            ], array_values($links)),
+        ];
+        break;
+
     case 'link':
         $product = $ownedProduct((int)$input['id']);
         $target = $ownedProduct((int)$input['targetId']);

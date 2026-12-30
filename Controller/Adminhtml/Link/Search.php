@@ -47,6 +47,14 @@ class Search extends Action implements HttpGetActionInterface
             $collection->addFieldToFilter('entity_id', ['neq' => $excluded]);
         }
 
+        $types = array_values(array_filter(
+            (array)$this->getRequest()->getParam('types', []),
+            static fn ($type): bool => is_string($type) && preg_match('/^[a-z0-9_]{1,32}$/', $type) === 1
+        ));
+        if ($types !== []) {
+            $collection->addAttributeToFilter('type_id', ['in' => $types]);
+        }
+
         $collection->setOrder('entity_id', 'DESC')->setPageSize(self::LIMIT);
 
         $products = [];

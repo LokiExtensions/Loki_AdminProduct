@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="loki_catalog_product.form">
+            <arguments>
+                <argument name="ui_excluded_fieldsets" xsi:type="array">
+                    <item name="grouped" xsi:type="string">grouped</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceBlock name="loki-admin.form.editors">
+            <block name="loki-admin.product.grouped" template="Loki_AdminProduct::form/product_links.phtml">
+                <arguments>
+                    <argument name="title" xsi:type="string" translate="true">Grouped Products</argument>
+                    <argument name="fieldset" xsi:type="string">product_grouped</argument>
+                    <argument name="with_quantity" xsi:type="boolean">true</argument>
+                    <argument name="link_types" xsi:type="array">
+                        <item name="associated" xsi:type="string" translate="true">Products in the Group</item>
+                    </argument>
+                    <argument name="search_types" xsi:type="array">
+                        <item name="simple" xsi:type="string">simple</item>
+                        <item name="virtual" xsi:type="string">virtual</item>
+                        <item name="downloadable" xsi:type="string">downloadable</item>
+                    </argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

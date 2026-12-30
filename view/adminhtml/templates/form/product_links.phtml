@@ -9,11 +9,15 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 /** @var Template $block */
 $json = new Json();
-$types = [
+$types = $block->getData('link_types') ?: [
     'related' => (string)__('Related Products'),
     'upsell' => (string)__('Up-Sell Products'),
     'crosssell' => (string)__('Cross-Sell Products'),
 ];
+$title = (string)($block->getData('title') ?: __('Related Products, Up-Sells, and Cross-Sells'));
+$fieldset = (string)($block->getData('fieldset') ?: 'product_links');
+$withQuantity = (bool)$block->getData('with_quantity');
+$searchTypes = (array)($block->getData('search_types') ?: []);
 ?>
 <script>
     document.addEventListener('alpine:init', () => {
@@ -21,10 +25,14 @@ $types = [
             open: false,
             types: {},
             searchUrl: '',
+            withQuantity: false,
+            searchTypes: [],
             searches: {},
             init() {
                 this.types = JSON.parse(this.$el.dataset.types);
                 this.searchUrl = this.$el.dataset.searchUrl;
+                this.withQuantity = this.$el.dataset.withQuantity === '1';
+                this.searchTypes = JSON.parse(this.$el.dataset.searchTypes);
                 if (!this.uiExtraData.links || Array.isArray(this.uiExtraData.links)) {
                     this.uiExtraData.links = {};
                 }
@@ -55,6 +63,7 @@ $types = [
                     q: search.query.trim(),
                     exclude: this.uiExtraData.product?.current_product_id || '',
                 });
+                this.searchTypes.forEach(searchType => params.append('types[]', searchType));
                 try {
                     const response = await fetch(this.searchUrl + '?' + params, {
                         headers: {'X-Requested-With': 'XMLHttpRequest'},
@@ -79,6 +88,7 @@ $types = [
                     name: product.name,
                     sku: product.sku,
                     position: String(Math.max(0, ...positions) + 1),
+                    ...(this.withQuantity ? {qty: '1'} : {}),
                 });
             },
             remove(type, id) {
@@ -103,8 +113,10 @@ $types = [
     });
 </script>
 <div class="<?= $escaper->escapeHtml($css('admin__collapsible-block-wrapper', 'product-links')) ?>"
-     data-fieldset="product_links"
+     data-fieldset="<?= $escaper->escapeHtmlAttr($fieldset) ?>"
      x-data="LokiProductLinks"
+     data-with-quantity="<?= $withQuantity ? '1' : '0' ?>"
+     data-search-types="<?= $escaper->escapeHtmlAttr($json->serialize(array_values($searchTypes))) ?>"
      data-types="<?= $escaper->escapeHtmlAttr($json->serialize($types)) ?>"
      data-search-url="<?= $escaper->escapeHtmlAttr($block->getUrl('loki_catalog_product/link/search')) ?>">
     <div class="<?= $escaper->escapeHtml($css('fieldset-wrapper-title', 'product-links')) ?>"
@@ -114,7 +126,7 @@ $types = [
          @click="open = !open"
          @keydown.enter.prevent="open = !open">
         <strong class="<?= $escaper->escapeHtml($css('admin__collapsible-title', 'product-links')) ?>">
-            <span><?= $escaper->escapeHtml(__('Related Products, Up-Sells, and Cross-Sells')) ?></span>
+            <span><?= $escaper->escapeHtml($title) ?></span>
         </strong>
     </div>
     <div class="<?= $escaper->escapeHtml($css('admin__fieldset-wrapper-content', 'product-links')) ?>" x-show="open">
@@ -127,6 +139,11 @@ $types = [
                             <li data-role="linked-product" :data-sku="row.sku">
                                 <span x-text="row.name"></span>
                                 (<span x-text="row.sku"></span>)
+                                <label x-show="withQuantity">
+                                    <span><?= $escaper->escapeHtml(__('Default Quantity')) ?></span>
+                                    <input class="<?= $escaper->escapeHtml($css('admin__control-text', 'product-links')) ?>"
+                                           type="number" min="0" step="any" data-role="link-qty" x-model="row.qty">
+                                </label>
                                 <button type="button" class="<?= $escaper->escapeHtml($css('action-basic', 'product-links')) ?>"
                                         data-action="move-link-up" @click="move(type, row.id, -1)">
                                     <?= $escaper->escapeHtml(__('Move Up')) ?>

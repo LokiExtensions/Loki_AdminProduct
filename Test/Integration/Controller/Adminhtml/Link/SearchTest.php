@@ -38,6 +38,23 @@ class SearchTest extends AbstractBackendController
 
     #[DbIsolation(true)]
     #[DataFixture(ProductFixture::class, ['name' => 'Linkable Zebra', 'sku' => 'loki-link-zebra'], 'zebra')]
+    #[DataFixture(
+        ProductFixture::class,
+        ['name' => 'Linkable Virtual', 'sku' => 'loki-link-virtual', 'type_id' => 'virtual'],
+        'virtual'
+    )]
+    public function testResultsCanBeLimitedToProductTypes(): void
+    {
+        $this->getRequest()->setParam('q', 'loki-link');
+        $this->getRequest()->setParam('types', ['virtual', 'bad type!']);
+        $this->dispatch($this->uri);
+
+        $found = json_decode((string)$this->getResponse()->getBody(), true);
+        $this->assertSame(['loki-link-virtual'], array_column($found, 'sku'));
+    }
+
+    #[DbIsolation(true)]
+    #[DataFixture(ProductFixture::class, ['name' => 'Linkable Zebra', 'sku' => 'loki-link-zebra'], 'zebra')]
     public function testTheCurrentProductIsExcluded(): void
     {
         $zebra = DataFixtureStorageManager::getStorage()->get('zebra');

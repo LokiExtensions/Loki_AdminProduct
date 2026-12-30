@@ -104,6 +104,30 @@ class FormTest extends AbstractBackendController
         $this->assertRedirect($this->stringContains('catalog/product/edit/id/'.$product->getId().'/'));
     }
 
+    #[DbIsolation(true)]
+    #[DataFixture(ProductFixture::class, ['sku' => 'loki-form-grouped', 'type_id' => 'grouped'], 'product')]
+    public function testGroupedProductsGetTheirOwnEditor(): void
+    {
+        $product = DataFixtureStorageManager::getStorage()->get('product');
+        $this->dispatch($this->uri.'/id/'.$product->getId());
+
+        $this->assertSame(200, $this->getResponse()->getHttpResponseCode());
+        $body = html_entity_decode((string)$this->getResponse()->getBody());
+        $this->assertStringContainsString('data-fieldset="product_grouped"', $body);
+        $this->assertStringContainsString('data-with-quantity="1"', $body);
+        $this->assertStringContainsString('"associated":"Products in the Group"', $body);
+    }
+
+    #[DbIsolation(true)]
+    #[DataFixture(ProductFixture::class, ['sku' => 'loki-form-plain'], 'product')]
+    public function testSimpleProductsHaveNoGroupedEditor(): void
+    {
+        $product = DataFixtureStorageManager::getStorage()->get('product');
+        $this->dispatch($this->uri.'/id/'.$product->getId());
+
+        $this->assertStringNotContainsString('data-fieldset="product_grouped"', (string)$this->getResponse()->getBody());
+    }
+
     public function testMissingProductRedirectsToTheGrid(): void
     {
         $this->dispatch($this->uri.'/id/999999');

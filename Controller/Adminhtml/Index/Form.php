@@ -17,7 +17,7 @@ class Form extends Action implements HttpGetActionInterface
     /**
      * Product types without components (like configurations, bundle options or links) that the Loki form lacks
      */
-    private const SUPPORTED_TYPES = ['simple', 'virtual'];
+    private const SUPPORTED_TYPES = ['simple', 'virtual', 'grouped'];
 
     public function __construct(
         Context $context,
@@ -58,6 +58,7 @@ class Form extends Action implements HttpGetActionInterface
 
         /** @var Page $resultPage */
         $resultPage = $this->resultFactory->create('page');
+        $resultPage->addHandle('loki_catalog_product_index_form_'.$product->getTypeId());
         $resultPage->setActiveMenu('Loki_AdminProduct::products');
         $resultPage->getConfig()->getTitle()->prepend((string)__('Products'));
         $resultPage->getConfig()->getTitle()->prepend(

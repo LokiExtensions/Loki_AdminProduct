@@ -46,7 +46,7 @@ Security/payload follow-up gates: stale or malicious hidden association values m
 | Simple/virtual | `product-types`: editing-simple-and-virtual-products | Create/edit/reopen and relevant stock/weight/option rules |
 | Configurable | same: generating-configurable-variations, editing-configurable-associations | Variation wizard, attributes/options, child creation/association and storefront selection |
 | Bundle | same: managing-bundle-options | Options/selections, quantity flags, dynamic/fixed modes, shipping and invalid rows |
-| Grouped | same: managing-grouped-products | Association selection, quantities/order/removal with child preservation |
+| Grouped | same: managing-grouped-products | Creation from the type menu, association, quantities, ordering and removal verified in `product-grouped.spec.ts` (1 passed) and `FormTest`. Still open: child preservation check, ordering in the browser |
 | Downloadable | same: managing-downloadable-products | Links/samples, uploads/URLs, permissions, limits/prices and omitted file preservation |
 | No fallback | same: opening-any-supported-native-type | Render and complete all type workflows in Loki, including post-save |
 | Grid | `product-grid-and-security`: using-the-product-grid | Search/filter/sort/page/columns/bookmarks and type-specific entry points |
