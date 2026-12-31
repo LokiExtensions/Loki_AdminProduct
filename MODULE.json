@@ -12,5 +12,33 @@
         "Magento_Store"
     ],
     "phpcs_severity": "6",
-    "phpstan_level": "1"
+    "phpstan_level": "1",
+    "php_versions": [
+        "8.1",
+        "8.2",
+        "8.3",
+        "8.4"
+    ],
+    "skip_magento_versions": [],
+    "skip_css_utils": false,
+    "modules": [
+        "Loki_AdminComponents",
+        "Loki_Components",
+        "Magento_Backend",
+        "Magento_Catalog",
+        "Magento_ConfigurableProduct",
+        "Magento_Customer",
+        "Magento_Review",
+        "Magento_Store"
+    ],
+    "components": [
+        "loki_catalog_product.form",
+        "loki_catalog_product.grid"
+    ],
+    "config": [],
+    "tests": {
+        "unit": 0,
+        "integration": 30,
+        "functional": 42
+    }
 }
