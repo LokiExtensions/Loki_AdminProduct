@@ -1,5 +1,17 @@
 # Loki_AdminProduct
 
+<!-- badges.specs.start -->
+<div class="github-specs-badges">
+
+![Magento version](https://img.shields.io/badge/Magento-2.4.6%20%7C%202.4.9-orange)
+![PHP version](https://img.shields.io/badge/PHP-8.2%E2%80%938.5-777BB4)
+![License](https://img.shields.io/badge/License-OSL--3.0-blue)
+![Latest Version](https://img.shields.io/packagist/v/loki/magento2-admin-product)
+
+</div>
+<!-- badges.specs.end -->
+
+
 **A drop-in alternative for the products grid and product edit page in the Magento 2 Admin Panel (**Catalog > Products (Loki)**), built with [Loki Admin Components](https://github.com/LokiExtensions/Loki_AdminComponents) instead of the KnockoutJS-based UI components.**
 
 The grid is driven by the core UI component `product_listing`: columns, filters, keyword search, sorting, paging, mass actions (Delete, Change status, Update attributes) and row actions come from that listing. The Loki grid shares its bookmarks with the core grid and posts its mass actions to the original core controllers.
@@ -22,3 +34,17 @@ bin/magento module:enable Loki_AdminProduct
 
 ## Permissions
 The grid and form require the ACL resource `Magento_Catalog::products`, like the core pages.
+
+## Current status
+
+<!-- badges.test.start -->
+<div class="github-pipeline-badges">
+
+![Static Tests](https://img.shields.io/github/actions/workflow/status/LokiExtensions/Loki_AdminProduct/static-tests.yml?label=static-tests)
+![Unit Tests](https://img.shields.io/github/actions/workflow/status/LokiExtensions/Loki_AdminProduct/unit-tests.yml?label=unit-tests)
+![Integration Tests](https://img.shields.io/github/actions/workflow/status/LokiExtensions/Loki_AdminProduct/integration-tests.yml?label=integration-tests)
+![Playwright](https://img.shields.io/github/actions/workflow/status/LokiExtensions/Loki_AdminProduct/playwright.yml?label=playwright)
+![DI Compilation](https://img.shields.io/github/actions/workflow/status/LokiExtensions/Loki_AdminProduct/compile.yml?label=compile)
+
+</div>
+<!-- badges.test.end -->
