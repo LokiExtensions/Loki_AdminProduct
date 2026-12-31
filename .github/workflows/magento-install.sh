@@ -66,6 +66,7 @@ php -dmemory_limit=-1 bin/magento setup:install \
   --session-save=redis \
   --session-save-redis-host=redis \
   --session-save-redis-port=6379 \
+  --cache-backend=redis \
   --cache-backend-redis-server=redis \
   --cache-backend-redis-port=6379 \
   "${SECURE_ARGS[@]}" \
